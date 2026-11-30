@@ -129,6 +129,19 @@ css.textContent=`
 .tgnow{position:absolute;left:48px;right:0;height:2px;background:#F07070;z-index:3;pointer-events:none;}
 .tgnow::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:#F07070;}
 .tgnow span{position:absolute;right:4px;top:-17px;font-size:10.5px;font-weight:800;color:#F07070;background:var(--card);padding:0 4px;border-radius:4px;}
+.tg.tgc{padding:10px 10px 6px 0;display:flex;flex-direction:column;gap:6px;}
+.tg.tgc .hrs{margin:10px 0 6px;}
+.tgfree{display:flex;align-items:center;gap:8px;width:calc(100% - 10px);margin-left:10px;background:none;border:1px dashed rgba(255,255,255,.14);border-radius:10px;
+  padding:7px 12px;color:var(--muted);font:600 12.5px 'Inter',sans-serif;cursor:pointer;text-align:left;}
+.tgfree .fl{flex:1;min-width:0;}
+.tgfree .fa{color:var(--pine);font-weight:700;flex:none;}
+.tgfree:hover{border-color:var(--pine);}
+.tgfree.only{padding:12px 14px;font-size:13.5px;}
+.tgfree.now{border-style:solid;border-color:rgba(240,112,112,.5);color:#F07070;}
+.tgfree.end{border-color:transparent;padding-top:4px;padding-bottom:4px;}
+.tgnowrow{margin-left:10px;display:flex;align-items:center;gap:8px;color:#F07070;font-size:12px;font-weight:800;}
+.tgnowrow::before{content:'';width:9px;height:9px;border-radius:50%;background:#F07070;flex:none;}
+.tgnowrow::after{content:'';flex:1;height:2px;background:#F07070;opacity:.6;}
 .tgempty{font-size:12.5px;color:var(--muted);margin:-8px 2px 14px;}
 /* week grid */
 .wg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 6px 8px 0;margin:0 0 18px;overflow:hidden;}
@@ -313,35 +326,60 @@ function hourRange(list,lo,hi){let a=lo*60,b=hi*60;
   list.forEach(ev=>{const s=mins(ev.start_time),e=mins(ev.end_time)||s;if(s!=null){a=Math.min(a,s);b=Math.max(b,e,s+30);}});
   return [Math.floor(a/60),Math.min(24,Math.ceil(b/60))];}
 const hourName=h=>h===0||h===24?'12 AM':h===12?'12 PM':(h%12)+(h<12?' AM':' PM');
+// Day: only the time that has events takes space. Events that touch or overlap form a block
+// drawn to scale; the empty time between blocks is one thin "free" line you can tap to fill.
 function drawDayGrid(host,dIso,evs){
   host.innerHTML='';host.className='';
-  const PX=56,[h0,h1]=hourRange(evs,7,22),H=(h1-h0)*PX;
-  const g=document.createElement('div');g.className='tg';
-  const hrs=document.createElement('div');hrs.className='hrs';hrs.style.height=(H+8)+'px';hrs.style.marginTop='8px';
-  for(let h=h0;h<=h1;h++){const l=document.createElement('div');l.className='hl';l.style.top=((h-h0)*PX)+'px';
-    const t=document.createElement('span');t.textContent=hourName(h);l.appendChild(t);hrs.appendChild(l);
-    if(h<h1){const hf=document.createElement('div');hf.className='hl half';hf.style.top=((h-h0)*PX+PX/2)+'px';hrs.appendChild(hf);}}
-  const lane=document.createElement('div');lane.className='lane';
-  // Tap an empty half hour to add an event there.
-  for(let m=h0*60;m<h1*60;m+=30){const sl=document.createElement('div');sl.className='slot';sl.style.top=((m-h0*60)/60*PX)+'px';sl.style.height=(PX/2)+'px';
-    sl.title='Add an event at '+fmt(hm(m),true);sl.onclick=()=>openSheet(null,m,dIso);lane.appendChild(sl);}
-  layoutCols(evs).forEach(it=>{const ev=it.ev,col=COLORS[ev.color]||COLORS.green;
-    const top=(it.s-h0*60)/60*PX,ht=Math.max(22,(it.e-it.s)/60*PX-2);
-    const b=document.createElement('div');b.className='tgb'+(ht<44?' short':'')+(ev.status===2?' cx':ev.status===1?' dn':'');
-    b.style.top=top+'px';b.style.height=ht+'px';b.style.left='calc('+(it.c/it.n*100)+'% + 2px)';b.style.width='calc('+(100/it.n)+'% - 4px)';
-    b.style.background=col+'26';b.style.borderLeftColor=col;
-    const body=document.createElement('div');body.className='b';
-    const bt=document.createElement('div');bt.className='bt';bt.textContent=ev.title;
-    const bs=document.createElement('div');bs.className='bs';bs.textContent=fmt(ev.start_time,true)+' – '+fmt(ev.end_time,true)+' · '+dur(it.e-it.s);
-    body.append(bt,bs);b.append(body,check(ev.status||0,()=>cycle(ev),ev.title));
-    b.onclick=e=>{if(e.target.closest('.cck'))return;openSheet(ev);};lane.appendChild(b);});
-  hrs.appendChild(lane);
-  if(dIso===todayIso()){const n=new Date(),nm=n.getHours()*60+n.getMinutes();
-    if(nm>=h0*60&&nm<=h1*60){const nl=document.createElement('div');nl.className='tgnow';nl.style.top=((nm-h0*60)/60*PX)+'px';
-      const t=document.createElement('span');t.textContent=fmt(hm(nm),true);nl.appendChild(t);hrs.appendChild(nl);}}
-  g.appendChild(hrs);host.appendChild(g);
-  if(!evs.length){const e=document.createElement('div');e.className='tgempty';e.textContent='No events. Tap a time to add one.';host.appendChild(e);}
-  // Today: start near the current hour instead of at the top of the grid.
+  const isToday=dIso===todayIso(),n=new Date(),nm=n.getHours()*60+n.getMinutes();
+  const card=document.createElement('div');card.className='tg tgc';host.appendChild(card);
+  const nowRow=(label)=>{const r=document.createElement('div');r.className='tgnowrow';
+    const t=document.createElement('span');t.textContent='Now '+fmt(hm(nm),true)+(label?' · '+label:'');r.appendChild(t);return r;};
+  if(!evs.length){
+    const e=document.createElement('button');e.type='button';e.className='tgfree only';
+    e.innerHTML='<span class="fl">No events</span><span class="fa">+ Add</span>';
+    e.onclick=()=>openSheet(null,isToday?Math.min(23*60,(n.getHours()+1)*60):9*60,dIso);
+    card.appendChild(e);return;
+  }
+  // Group into blocks of events that overlap or sit less than 30 min apart.
+  const items=evs.map(ev=>{const s=mins(ev.start_time);return {ev,s,e:Math.max(mins(ev.end_time)||s+30,s+15)};}).sort((a,b)=>a.s-b.s);
+  const groups=[];
+  items.forEach(it=>{const g=groups[groups.length-1];if(g&&it.s<g.e+30){g.items.push(it);g.e=Math.max(g.e,it.e);}else groups.push({s:it.s,e:it.e,items:[it]});});
+  const PX=44,free=m=>{const h=Math.floor(m/60),r=m%60;return (h?h+'h':'')+(r?(h?' ':'')+r+'m':'')+' free';};
+  const gapRow=(a,b)=>{const r=document.createElement('button');r.type='button';r.className='tgfree';
+    const nowIn=isToday&&nm>=a&&nm<b;if(nowIn)r.classList.add('now');
+    r.innerHTML='<span class="fl"></span><span class="fa">+ Add</span>';
+    r.querySelector('.fl').textContent=(nowIn?'Now '+fmt(hm(nm),true)+' · ':'')+fmt(hm(a),true)+' – '+fmt(hm(b),true)+' · '+free(b-a);
+    r.onclick=()=>openSheet(null,nowIn?Math.ceil(nm/30)*30:a,dIso);return r;};
+  if(isToday&&nm<groups[0].s)card.appendChild(nowRow('next at '+fmt(hm(groups[0].s),true)));
+  groups.forEach((g,gi)=>{
+    if(gi>0)card.appendChild(gapRow(groups[gi-1].e,g.s));
+    const a=Math.floor(g.s/30)*30,b=Math.ceil(g.e/30)*30,H=(b-a)/60*PX;
+    const blk=document.createElement('div');blk.className='hrs';blk.style.height=H+'px';
+    for(let m=Math.ceil(a/60)*60;m<=b;m+=60){const l=document.createElement('div');l.className='hl';l.style.top=((m-a)/60*PX)+'px';
+      const t=document.createElement('span');t.textContent=hourName(m/60);l.appendChild(t);blk.appendChild(l);}
+    if(a%60){const t=document.createElement('div');t.className='hl half';t.style.top='0px';const sp=document.createElement('span');sp.textContent=fmt(hm(a),true);t.appendChild(sp);blk.appendChild(t);}
+    const lane=document.createElement('div');lane.className='lane';
+    layoutCols(g.items.map(x=>x.ev)).forEach(it=>{const ev=it.ev,col=COLORS[ev.color]||COLORS.green;
+      const top=(it.s-a)/60*PX,ht=Math.max(24,(it.e-it.s)/60*PX-2);
+      const bx=document.createElement('div');bx.className='tgb'+(ht<44?' short':'')+(ev.status===2?' cx':ev.status===1?' dn':'');
+      bx.style.top=top+'px';bx.style.height=ht+'px';bx.style.left='calc('+(it.c/it.n*100)+'% + 2px)';bx.style.width='calc('+(100/it.n)+'% - 4px)';
+      bx.style.background=col+'26';bx.style.borderLeftColor=col;
+      const body=document.createElement('div');body.className='b';
+      const bt=document.createElement('div');bt.className='bt';bt.textContent=ev.title;
+      const bs=document.createElement('div');bs.className='bs';bs.textContent=fmt(ev.start_time,true)+' – '+fmt(ev.end_time,true)+' · '+dur(it.e-it.s);
+      body.append(bt,bs);bx.append(body,check(ev.status||0,()=>cycle(ev),ev.title));
+      bx.onclick=e=>{if(e.target.closest('.cck'))return;openSheet(ev);};lane.appendChild(bx);});
+    blk.appendChild(lane);
+    if(isToday&&nm>=a&&nm<=b){const nl=document.createElement('div');nl.className='tgnow';nl.style.top=((nm-a)/60*PX)+'px';
+      const t=document.createElement('span');t.textContent=fmt(hm(nm),true);nl.appendChild(t);blk.appendChild(nl);}
+    card.appendChild(blk);
+  });
+  const last=groups[groups.length-1];
+  if(isToday&&nm>last.e)card.appendChild(nowRow('nothing else planned'));
+  // A small "add" at the end for anything later in the day.
+  const add=document.createElement('button');add.type='button';add.className='tgfree end';
+  add.innerHTML='<span class="fl">After '+fmt(hm(last.e),true)+'</span><span class="fa">+ Add</span>';
+  add.onclick=()=>openSheet(null,Math.ceil(last.e/30)*30,dIso);card.appendChild(add);
 }
 
 // Week: Monday to Sunday, one column a day.
