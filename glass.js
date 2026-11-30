@@ -70,6 +70,27 @@ body.glass .cell-num{background:rgba(18,28,32,.88);}
 .head .gthm{margin-left:auto;margin-right:12px;align-self:center;}
 .gthm{display:flex;flex:none;align-items:center;gap:6px;
   background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font:600 12.5px 'Inter',sans-serif;cursor:pointer;box-shadow:var(--shadow);}
+/* text boxes on glass */
+body.glass .rt-ed,body.glass input[type=text],body.glass input[type=number],body.glass input[type=search],body.glass textarea{background:rgba(0,0,0,.22);}
+body.glass .jsearch input,body.glass .gratbox input,body.glass .ttxt,body.glass .wo-note{background:none;}
+/* ---- phone: glass tab bar at the bottom, like an app ---- */
+@media (max-width:699px){
+  body.glass{padding-bottom:calc(200px + env(safe-area-inset-bottom));}
+  body.glass .tabs{position:fixed;left:12px;right:12px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:52;margin:0;border-radius:22px;padding:6px;
+    background:rgba(16,26,30,.62);box-shadow:0 10px 30px rgba(0,0,0,.35);}
+  body.glass .tabs .tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 6px;border-radius:16px;font-size:11.5px;}
+  body.glass .tabs .tab::before{font-size:18px;line-height:1;}
+  body.glass #tabTrack::before{content:'✓';}body.glass #tabCal::before{content:'🗓';}
+  body.glass #tabDash::before{content:'📈';}body.glass #tabJournal::before{content:'📖';}
+  body.glass #saveBar{padding:8px 12px calc(8px + env(safe-area-inset-bottom));}
+  body.glass #saveBar button{padding:10px 0;font-size:14px;}
+  body.glass .cfab{bottom:calc(150px + env(safe-area-inset-bottom));}
+  body.glass .head .gthm{padding:6px 10px;font-size:11px;margin-right:8px;}
+  body.glass.dashmode .tabs,body.glass.journalmode .tabs{bottom:calc(12px + env(safe-area-inset-bottom));}
+  body.glass.dashmode,body.glass.journalmode{padding-bottom:calc(120px + env(safe-area-inset-bottom));}
+  body.glass .jweeks{grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:5px;}
+  body.glass .jwk-b{padding:7px 2px 6px;}
+}
 /* ---- tablet / PC: side rail + two columns ---- */
 @media (min-width:1000px){
   body.glass{padding-left:calc(124px + env(safe-area-inset-left));padding-right:28px;}
