@@ -27,6 +27,33 @@ body.journalmode.jwide .wrap{max-width:1160px;}
 .jwk-b.on .dots i{background:rgba(255,255,255,.3);}
 .jwk-b.on .dots i.on{background:#fff;}
 .jwk-b.on.now .w::after{color:#fff;}
+.jfind{display:flex;flex-direction:column;gap:9px;margin:0 0 16px;}
+.jsearch{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 6px 0 12px;}
+.jsearch:focus-within{border-color:var(--pine);}
+.jsearch input{flex:1;min-width:0;background:none;border:0;color:var(--ink);font:500 14.5px 'Inter',sans-serif;padding:11px 0;outline:none;}
+.jsearch input::placeholder{color:#7C7A72;}
+.jsearch .x{background:none;border:0;color:var(--muted);font-size:18px;padding:4px 8px;cursor:pointer;}
+.jtags{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;}
+.jtags::-webkit-scrollbar{display:none;}
+.jtag{flex:none;background:none;border:1px solid var(--line);color:var(--muted);border-radius:20px;padding:6px 11px;font:700 12.5px 'Inter',sans-serif;cursor:pointer;white-space:nowrap;}
+.jtag b{font-weight:600;opacity:.7;margin-left:3px;}
+.jtag.on{background:#D9A15C;border-color:#D9A15C;color:#2a2418;}
+.jtag.grat.on{background:#7DCB7D;border-color:#7DCB7D;}
+.jres{font-size:12.5px;color:var(--muted);font-weight:600;margin:0 2px 12px;}
+.jd .htag{color:#D9A15C;font-weight:700;}
+.jd mark{background:rgba(242,193,78,.3);color:inherit;border-radius:3px;padding:0 1px;}
+.jd .grat{margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(125,203,125,.08);border:1px solid rgba(125,203,125,.2);}
+.jd .grat .l{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7DCB7D;font-weight:800;}
+.jd .grat ol{margin:3px 0 0;padding-left:18px;font-size:13.5px;line-height:1.45;}
+.jd .yr{font-size:11px;color:var(--muted);}
+/* gratitude lines in Track's Daily Review */
+.gratbox{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;}
+.gratbox .l{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#7DCB7D;font-weight:800;margin-bottom:4px;}
+.gratbox label{display:flex;align-items:center;gap:8px;}
+.gratbox label span{font-size:12px;color:var(--muted);font-weight:700;width:12px;}
+.gratbox input{flex:1;min-width:0;background:none;border:0;border-bottom:1px solid #3A3934;color:var(--ink);font:500 14px 'Inter',sans-serif;padding:7px 0;}
+.gratbox input:focus{outline:none;border-bottom-color:#7DCB7D;}
+.gratbox input::placeholder{color:#6E6C64;}
 .jwh{display:flex;align-items:center;gap:8px;margin:0 2px 14px;}
 .jwh .t{font-family:'Fraunces',serif;font-size:20px;font-weight:600;color:#D9A15C;line-height:1.15;}
 .jwh .s{font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase;}
@@ -59,9 +86,12 @@ const box=document.createElement('div');box.id='journal';
 box.innerHTML=`<div class="jcal">
   <div class="jm"><button type="button" class="jbtn" id="jmPrev" aria-label="Previous month">‹</button><span class="mn" id="jmName"></span><button type="button" class="jbtn" id="jmNext" aria-label="Next month">›</button></div>
   <div class="jweeks" id="jmWeeks"></div></div>
-<div class="jwh"><div><div class="t" id="jwTitle"></div><div class="s" id="jwSub"></div></div>
+<div class="jfind"><label class="jsearch"><span aria-hidden="true">🔍</span><input id="jq" type="search" placeholder="Search your journal…" autocomplete="off"><button type="button" class="x" id="jqx" aria-label="Clear search" hidden>×</button></label>
+  <div class="jtags" id="jtags" role="group" aria-label="Filter by tag"></div></div>
+<div id="jweekWrap"><div class="jwh"><div><div class="t" id="jwTitle"></div><div class="s" id="jwSub"></div></div>
   <span class="nav"><button type="button" class="jbtn" id="jwToday">This week</button></span></div>
-<div class="jwk" id="jwGrid"></div>`;
+<div class="jwk" id="jwGrid"></div></div>
+<div id="jresWrap" hidden><div class="jres" id="jresN"></div><div class="jwk" id="jresGrid"></div></div>`;
 wrap.insertBefore(box,document.getElementById('tip'));
 const $=id=>document.getElementById(id);
 
@@ -76,6 +106,67 @@ function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.get
   const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7);}
 const mondayOf=d=>{const m=new Date(d.getFullYear(),d.getMonth(),d.getDate());m.setDate(m.getDate()-((m.getDay()+6)%7));return m;};
 
+// ---- tags, search, gratitude ----
+const TAG_RE=/#([\p{L}\p{N}_-]{2,30})/gu;
+const gratOf=o=>(o&&Array.isArray(o.grat)?o.grat:[]).map(x=>String(x||'').trim()).filter(Boolean);
+const tagsOf=o=>{const t=new Set();if(o&&o.note){for(const m of rtText(o.note).matchAll(TAG_RE))t.add(m[1].toLowerCase());}return [...t];};
+// Colour #tags and highlight what was searched for, without touching the saved text.
+function decorate(root,q){
+  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];while(walk.nextNode())nodes.push(walk.currentNode);
+  const ql=(q||'').toLowerCase();
+  nodes.forEach(n=>{const t=n.nodeValue;const parts=[];let last=0;
+    const re=new RegExp('#[\\p{L}\\p{N}_-]{2,30}'+(ql?'|'+ql.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'):''),'giu');
+    let m;while((m=re.exec(t))){if(m.index>last)parts.push(document.createTextNode(t.slice(last,m.index)));
+      const sp=document.createElement(m[0][0]==='#'&&!(ql&&m[0].toLowerCase()===ql)?'span':'mark');if(sp.tagName==='SPAN')sp.className='htag';sp.textContent=m[0];parts.push(sp);last=m.index+m[0].length;}
+    if(!parts.length)return;if(last<t.length)parts.push(document.createTextNode(t.slice(last)));n.replaceWith(...parts);});
+}
+function noteEl(html,q,d){const t=document.createElement('div');t.className='txt';t.innerHTML=rtHtml(html);decorate(t,q);t.onclick=()=>openDay(d);return t;}
+function gratEl(o,q){const g=gratOf(o);if(!g.length)return null;const w=document.createElement('div');w.className='grat';
+  w.innerHTML='<div class="l">🤲 Grateful for</div><ol></ol>';g.forEach(x=>{const li=document.createElement('li');li.textContent=x;w.querySelector('ol').appendChild(li);});
+  if(q)decorate(w,q);return w;}
+// Every day of every month on this device, newest first.
+async function allDays(){
+  const out=[];let keys=[];try{keys=((await window.storage.list('tracker:'))||{}).keys||[];}catch(e){}
+  for(const k of keys){const m=k.match(/^tracker:(\d{4})-(\d{2})$/);if(!m)continue;
+    const dd=await readMonthDays(+m[1],+m[2]-1);
+    Object.keys(dd||{}).forEach(d=>out.push({date:new Date(+m[1],+m[2]-1,+d),o:dd[d]}));}
+  return out.sort((a,b)=>b.date-a.date);
+}
+let query='',tagSel='';
+async function drawTags(){
+  const counts={};let g=0;
+  (await allDays()).forEach(({o})=>{tagsOf(o).forEach(t=>counts[t]=(counts[t]||0)+1);if(gratOf(o).length)g++;});
+  const host=$('jtags');host.innerHTML='';
+  const chip=(key,label,n,cls)=>{const b=document.createElement('button');b.type='button';b.className='jtag'+(cls?' '+cls:'')+(tagSel===key?' on':'');
+    b.textContent=label;if(n){const c=document.createElement('b');c.textContent=n;b.appendChild(c);}
+    b.setAttribute('aria-pressed',tagSel===key?'true':'false');
+    b.onclick=()=>{tagSel=tagSel===key?'':key;renderJournal();};host.appendChild(b);};
+  chip('','All',0);
+  chip('@grat','🤲 Gratitude',g,'grat');
+  Object.keys(counts).sort((a,b)=>counts[b]-counts[a]||a.localeCompare(b)).forEach(t=>chip(t,'#'+t,counts[t]));
+  if(Object.keys(counts).length===0){const h=document.createElement('span');h.className='jres';h.style.margin='6px 4px';h.textContent='Write #family, #work… in a Daily Review to tag it.';host.appendChild(h);}
+}
+async function drawResults(){
+  const q=query.trim().toLowerCase(),list=(await allDays()).filter(({o})=>{
+    if(tagSel==='@grat'&&!gratOf(o).length)return false;
+    if(tagSel&&tagSel!=='@grat'&&!tagsOf(o).includes(tagSel))return false;
+    if(!q)return tagSel==='@grat'?true:!!rtText(o&&o.note||'');
+    return (rtText(o&&o.note||'')+' '+gratOf(o).join(' ')).toLowerCase().includes(q);});
+  $('jresN').textContent=list.length+' day'+(list.length===1?'':'s')+(q?' with “'+query.trim()+'”':'')+(tagSel==='@grat'?' with gratitude':tagSel?' tagged #'+tagSel:'');
+  const g=$('jresGrid');g.innerHTML='';const tIso=iso(REAL);
+  list.slice(0,200).forEach(({date:d,o})=>{
+    const c=document.createElement('div');c.className='jd'+(iso(d)===tIso?' today':'');
+    const hd=document.createElement('div');hd.className='hd';
+    hd.innerHTML='<span class="num"></span><span class="dn"></span><span class="hj"><b></b><span></span></span>';
+    hd.querySelector('.num').textContent=d.getDate();hd.querySelector('.dn').textContent=DAYNAME[d.getDay()];
+    const sm=document.createElement('small');sm.textContent=MONTHS[d.getMonth()]+' '+d.getFullYear();hd.querySelector('.dn').appendChild(sm);
+    hd.querySelector('.hj b').textContent=MALAY[d.getDay()];hd.querySelector('.hj span').textContent=hijri(d);hd.onclick=()=>openDay(d);
+    c.appendChild(hd);
+    if(MOODS[o.mood]){const md=document.createElement('div');md.className='mood';md.textContent=MOODS[o.mood];c.appendChild(md);}
+    if(tagSel!=='@grat'&&o.note&&rtText(o.note))c.appendChild(noteEl(o.note,q,d));
+    const gr=gratEl(o,q);if(gr)c.appendChild(gr);
+    g.appendChild(c);});
+}
 let start=null,tok=0,vm=null;            // vm: the month shown in the picker {y,m}
 // Weeks of a month, Monday to Sunday. A week that spans two months belongs to the one holding
 // most of its days (its Thursday), so every week is in exactly one month.
@@ -107,6 +198,10 @@ async function drawPicker(months){
 }
 async function renderJournal(){
   if(!document.body.classList.contains('journalmode'))return;
+  const searching=!!(query.trim()||tagSel);
+  $('jweekWrap').hidden=searching;$('jresWrap').hidden=!searching;$('jqx').hidden=!query;
+  drawTags();
+  if(searching){document.body.classList.remove('jwide');drawResults();return;}
   if(!start)start=mondayOf(REAL);
   if(!vm){const t=new Date(start);t.setDate(t.getDate()+3);vm={y:t.getFullYear(),m:t.getMonth()};}
   const my=++tok,end=new Date(start);end.setDate(start.getDate()+6);
@@ -136,8 +231,9 @@ async function renderJournal(){
     hd.onclick=()=>openDay(d);
     c.appendChild(hd);
     if(MOODS[o.mood]){const md=document.createElement('div');md.className='mood';md.textContent=MOODS[o.mood];c.appendChild(md);}
-    if(o.note&&rtText(o.note)){const t=document.createElement('div');t.className='txt';t.innerHTML=rtHtml(o.note);t.onclick=()=>openDay(d);c.appendChild(t);}
-    else if(dIso<=tIso){const n=document.createElement('div');n.className='none';n.textContent='Nothing written';c.appendChild(n);}
+    if(o.note&&rtText(o.note)){c.appendChild(noteEl(o.note,'',d));}
+    else if(dIso<=tIso&&!gratOf(o).length){const n=document.createElement('div');n.className='none';n.textContent='Nothing written';c.appendChild(n);}
+    const gr=gratEl(o);if(gr)c.appendChild(gr);
     (cols?cols[i<4?0:1]:g).appendChild(c);
   });
 }
@@ -154,5 +250,25 @@ $('jmPrev').onclick=()=>moveMonth(-1);
 $('jmNext').onclick=()=>moveMonth(1);
 $('jwToday').onclick=()=>{start=mondayOf(REAL);vm=null;renderJournal();};
 window.addEventListener('resize',()=>{if(document.body.classList.contains('journalmode'))renderJournal();});
+let qT=0;
+$('jq').addEventListener('input',e=>{query=e.target.value;clearTimeout(qT);qT=setTimeout(renderJournal,200);});
+$('jqx').onclick=()=>{query='';$('jq').value='';renderJournal();$('jq').focus();};
 window.renderJournal=renderJournal;
+
+// ---- "Grateful for" lines in Track's Daily Review ----
+const dr=document.getElementById('dayNote');
+if(dr){
+  const gb=document.createElement('div');gb.className='gratbox';
+  gb.innerHTML='<div class="l">🤲 Grateful for</div>';
+  const ins=[0,1,2].map(i=>{const lb=document.createElement('label');const n=document.createElement('span');n.textContent=i+1;
+    const inp=document.createElement('input');inp.type='text';inp.maxLength=140;inp.id='grat'+i;
+    inp.placeholder=['Something small from today','Someone who helped','Something that went right'][i];
+    inp.setAttribute('aria-label','Grateful for, line '+(i+1));
+    inp.addEventListener('input',()=>{const o=dayObj(sel);const g=Array.isArray(o.grat)?o.grat.slice():['','',''];
+      while(g.length<3)g.push('');g[i]=inp.value;o.grat=g;scheduleSave();});
+    lb.append(n,inp);gb.appendChild(lb);return inp;});
+  const meta=dr.parentNode.querySelector('.dr-meta');(meta||dr).after(gb);
+  const fill=()=>{const o=days[sel]||{},g=Array.isArray(o.grat)?o.grat:[];ins.forEach((x,i)=>{if(document.activeElement!==x)x.value=g[i]||'';});};
+  const baseR=render;render=function(){baseR();fill();};fill();
+}
 })();
