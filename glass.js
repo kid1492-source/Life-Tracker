@@ -18,13 +18,13 @@ function ridge(seed,base,amp,rough){
   return d+' L1600,'+pts[pts.length-1][1].toFixed(1)+' L1600,1000 Z';
 }
 function landscape(){
-  const layers=[[7,560,60,1,'#4a6c7c',.75],[19,610,70,1.2,'#365564',.85],[31,680,80,1.4,'#243e4a',.95],[43,760,95,1.6,'#16282f',1],[57,860,110,2,'#0c171b',1]];
+  const layers=[[7,560,60,1,'#6a3430',.7],[19,610,70,1.2,'#4c2429',.85],[31,680,80,1.4,'#33181f',.95],[43,760,95,1.6,'#211016',1],[57,860,110,2,'#13090d',1]];
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">'
    +'<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">'
-   +'<stop offset="0" stop-color="#14303e"/><stop offset=".38" stop-color="#2c5869"/><stop offset=".55" stop-color="#7b8a86"/>'
-   +'<stop offset=".64" stop-color="#e3a06a"/><stop offset=".7" stop-color="#f2c28c"/><stop offset="1" stop-color="#f2c28c"/></linearGradient>'
-   +'<radialGradient id="sun" cx=".62" cy=".6" r=".35"><stop offset="0" stop-color="#ffe2b0" stop-opacity=".95"/><stop offset=".25" stop-color="#ffc98a" stop-opacity=".45"/><stop offset="1" stop-color="#ffc98a" stop-opacity="0"/></radialGradient>'
-   +'<linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe7ea" stop-opacity="0"/><stop offset=".5" stop-color="#dfe7ea" stop-opacity=".55"/><stop offset="1" stop-color="#dfe7ea" stop-opacity="0"/></linearGradient>'
+   +'<stop offset="0" stop-color="#170c18"/><stop offset=".3" stop-color="#3a1626"/><stop offset=".46" stop-color="#7c2a22"/>'
+   +'<stop offset=".58" stop-color="#c24e1d"/><stop offset=".66" stop-color="#ea7a2a"/><stop offset="1" stop-color="#f09a45"/></linearGradient>'
+   +'<radialGradient id="sun" cx=".62" cy=".6" r=".35"><stop offset="0" stop-color="#ffd08a" stop-opacity=".95"/><stop offset=".22" stop-color="#ff9a45" stop-opacity=".5"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient>'
+   +'<linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1a46a" stop-opacity="0"/><stop offset=".5" stop-color="#f1a46a" stop-opacity=".32"/><stop offset="1" stop-color="#f1a46a" stop-opacity="0"/></linearGradient>'
    +'<filter id="soft"><feGaussianBlur stdDeviation="14"/></filter></defs>'
    +'<rect width="1600" height="1000" fill="url(#sky)"/><rect width="1600" height="1000" fill="url(#sun)"/>'
    +layers.map(([sd,b,a,r,c,o],i)=>'<path d="'+ridge(sd,b,a,r)+'" fill="'+c+'" opacity="'+o+'"/>'+(i===1||i===2?'<rect x="-50" y="'+(b+20)+'" width="1700" height="140" fill="url(#mist)" filter="url(#soft)"/>':'')).join('')
@@ -36,12 +36,12 @@ css.textContent=`
 #glassBg{display:none;}
 body.glass #glassBg{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;}
 body.glass #glassBg svg{width:100%;height:100%;display:block;}
-body.glass #glassBg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,14,18,.38),rgba(8,14,18,.18) 40%,rgba(8,14,18,.42));}
+body.glass #glassBg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,6,10,.42),rgba(14,6,10,.16) 42%,rgba(14,6,10,.48));}
 body.glass{
-  --paper:transparent;--card:rgba(20,30,34,.46);--ink:#F3F7F5;--muted:rgba(226,236,232,.66);--line:rgba(255,255,255,.13);
+  --paper:transparent;--card:rgba(32,18,20,.46);--ink:#F3F7F5;--muted:rgba(226,236,232,.66);--line:rgba(255,255,255,.13);
   --pine:#46C48A;--pine-soft:rgba(70,196,138,.18);--amber:#F0C27A;--amber-soft:rgba(240,194,122,.16);--track:rgba(255,255,255,.14);
   --shadow:0 10px 30px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.06);
-  background:#14262d;font-family:'Outfit','Inter',system-ui,sans-serif;}
+  background:#1b0d12;font-family:'Outfit','Inter',system-ui,sans-serif;}
 body.glass .card,body.glass .cal,body.glass .kpi,body.glass .chart,body.glass .sum-card,body.glass .tabs,body.glass .navbtn,body.glass .gcard,
 body.glass .ins-card,body.glass .jcal,body.glass .jd,body.glass .jsearch,body.glass .jbtn,body.glass .tg,body.glass .wg,body.glass .cseg,body.glass .cbtn,
 body.glass .cplan,body.glass .tlnote,body.glass #calNoteSec .rt-ed,body.glass .fcard,body.glass .tl,body.glass .tbox,body.glass .tmit,
@@ -57,16 +57,16 @@ body.glass .tab.on{background:var(--pine);color:#062015;}
 body.glass #saveBar{background:linear-gradient(0deg,rgba(8,14,18,.55),transparent);border-top:0;}
 body.glass #saveBar button{background:rgba(70,196,138,.9);color:#062015;}
 body.glass .cfab{background:var(--pine);color:#062015;}
-body.glass .tbox.deep,body.glass .tbox.quick,body.glass .tbox.plan,body.glass .tbox.pocket{background-color:rgba(20,30,34,.42);}
+body.glass .tbox.deep,body.glass .tbox.quick,body.glass .tbox.plan,body.glass .tbox.pocket{background-color:rgba(32,18,20,.42);}
 body.glass .tmit{background:rgba(60,24,24,.38);}
-body.glass .fcard{background:linear-gradient(180deg,rgba(120,80,50,.34),rgba(20,30,34,.46));border-color:rgba(240,194,122,.3)!important;}
-body.glass .tl{background:linear-gradient(180deg,rgba(110,90,40,.32),rgba(20,30,34,.46));border-color:rgba(240,194,122,.3)!important;}
+body.glass .fcard{background:linear-gradient(180deg,rgba(120,80,50,.34),rgba(32,18,20,.46));border-color:rgba(240,194,122,.3)!important;}
+body.glass .tl{background:linear-gradient(180deg,rgba(110,90,40,.32),rgba(32,18,20,.46));border-color:rgba(240,194,122,.3)!important;}
 body.glass .gcard.miss{background:rgba(110,90,40,.32);}
 body.glass .gcard.won{background:linear-gradient(180deg,rgba(150,115,40,.42),rgba(60,50,25,.4));}
 body.glass .tl .q,body.glass .chips button.on,body.glass .cseg button.on,body.glass .tl .chips button.on{background:rgba(255,255,255,.14);}
 body.glass .tl .tin{background:rgba(0,0,0,.25);}
 body.glass .wg .col.today{background:rgba(70,196,138,.09);}
-body.glass .cell-num{background:rgba(18,28,32,.88);}
+body.glass .cell-num{background:rgba(30,16,18,.88);}
 .head .gthm{margin-left:auto;margin-right:12px;align-self:center;}
 .gthm{display:flex;flex:none;align-items:center;gap:6px;
   background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font:600 12.5px 'Inter',sans-serif;cursor:pointer;box-shadow:var(--shadow);}
@@ -77,7 +77,7 @@ body.glass .jsearch input,body.glass .gratbox input,body.glass .ttxt,body.glass 
 @media (max-width:699px){
   body.glass{padding-bottom:calc(200px + env(safe-area-inset-bottom));}
   body.glass .tabs{position:fixed;left:12px;right:12px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:52;margin:0;border-radius:22px;padding:6px;
-    background:rgba(16,26,30,.62);box-shadow:0 10px 30px rgba(0,0,0,.35);}
+    background:rgba(30,14,16,.62);box-shadow:0 10px 30px rgba(0,0,0,.35);}
   body.glass .tabs .tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 6px;border-radius:16px;font-size:11.5px;}
   body.glass .tabs .tab::before{font-size:18px;line-height:1;}
   body.glass #tabTrack::before{content:'✓';}body.glass #tabCal::before{content:'🗓';}
