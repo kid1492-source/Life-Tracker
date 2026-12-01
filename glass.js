@@ -1,12 +1,10 @@
 // Glass theme: a dawn landscape behind frosted, see-through panels, with a green accent.
 // On a tablet or PC (wide screens) the tabs become a side rail and Track is laid out in
 // two columns: overview on the left, the selected day on the right. The classic dark theme
-// stays one tap away. Only the look changes; data and features are untouched.
+// is gone: Glass is the only look. Only the look changes; data and features are untouched.
 (function(){
 'use strict';
 const KEY='tracker:theme';
-const getTheme=()=>{try{return localStorage.getItem(KEY)||'glass';}catch(e){return 'glass';}};
-const setTheme=v=>{try{localStorage.setItem(KEY,v);}catch(e){}};
 
 // ---- the landscape, drawn here (no image files): sky, sun glow, misty ridges ----
 function ridge(seed,base,amp,rough){
@@ -45,7 +43,7 @@ body.glass{
 body.glass .card,body.glass .cal,body.glass .kpi,body.glass .chart,body.glass .sum-card,body.glass .tabs,body.glass .navbtn,body.glass .gcard,
 body.glass .ins-card,body.glass .jcal,body.glass .jd,body.glass .jsearch,body.glass .jbtn,body.glass .tg,body.glass .wg,body.glass .cseg,body.glass .cbtn,
 body.glass .cplan,body.glass .tlnote,body.glass #calNoteSec .rt-ed,body.glass .fcard,body.glass .tl,body.glass .tbox,body.glass .tmit,
-body.glass #saveBar button,body.glass .gthm{
+body.glass #saveBar button{
   -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);border-color:rgba(255,255,255,.13)!important;}
 body.glass .card,body.glass .cal,body.glass .kpi,body.glass .chart,body.glass .sum-card,body.glass .gcard,body.glass .ins-card,body.glass .jd,body.glass .tg,body.glass .wg{border-radius:20px;}
 body.glass .month,body.glass .month b{color:#fff;}
@@ -67,9 +65,6 @@ body.glass .tl .q,body.glass .chips button.on,body.glass .cseg button.on,body.gl
 body.glass .tl .tin{background:rgba(0,0,0,.25);}
 body.glass .wg .col.today{background:rgba(70,196,138,.09);}
 body.glass .cell-num{background:rgba(18,28,32,.88);}
-.head .gthm{margin-left:auto;margin-right:12px;align-self:center;}
-.gthm{display:flex;flex:none;align-items:center;gap:6px;
-  background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font:600 12.5px 'Inter',sans-serif;cursor:pointer;box-shadow:var(--shadow);}
 /* text boxes on glass */
 body.glass .rt-ed,body.glass input[type=text],body.glass input[type=number],body.glass input[type=search],body.glass textarea{background:rgba(0,0,0,.22);}
 body.glass .jsearch input,body.glass .gratbox input,body.glass .ttxt,body.glass .wo-note{background:none;}
@@ -85,8 +80,7 @@ body.glass .jsearch input,body.glass .gratbox input,body.glass .ttxt,body.glass 
   body.glass #saveBar{padding:8px 12px calc(8px + env(safe-area-inset-bottom));}
   body.glass #saveBar button{padding:10px 0;font-size:14px;}
   body.glass .cfab{bottom:calc(150px + env(safe-area-inset-bottom));}
-  body.glass .head .gthm{padding:6px 10px;font-size:11px;margin-right:8px;}
-  body.glass.dashmode .tabs,body.glass.journalmode .tabs{bottom:calc(12px + env(safe-area-inset-bottom));}
+  body.glass   body.glass.dashmode .tabs,body.glass.journalmode .tabs{bottom:calc(12px + env(safe-area-inset-bottom));}
   body.glass.dashmode,body.glass.journalmode{padding-bottom:calc(120px + env(safe-area-inset-bottom));}
   body.glass .jweeks{grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:5px;}
   body.glass .jwk-b{padding:7px 2px 6px;}
@@ -108,7 +102,6 @@ body.glass .jsearch input,body.glass .gratbox input,body.glass .ttxt,body.glass 
   body.glass .gcol.l{position:sticky;top:16px;}
   body.glass .gcol>section,body.glass .gcol>.day-head{margin-top:0;}
   body.glass #saveBar{left:124px;}
-  body.glass .gthm{position:fixed;left:calc(22px + env(safe-area-inset-left));bottom:28px;width:80px;justify-content:center;padding:8px 4px;z-index:51;font-size:11.5px;}
 }
 `;
 document.head.appendChild(css);
@@ -140,12 +133,9 @@ function layout(){
     placeholders.forEach(([ph,e])=>{ph.replaceWith(e);});placeholders=[];cols.remove();cols=null;
   }
 }
-// ---- theme switch ----
-const btn=document.createElement('button');btn.type='button';btn.className='gthm';
-function apply(){const g=getTheme()==='glass';document.body.classList.toggle('glass',g);
-  btn.textContent=g?'◐ Classic':'🌄 Glass';btn.setAttribute('aria-label',g?'Switch to the classic dark look':'Switch to the glass look');layout();}
-btn.onclick=()=>{setTheme(getTheme()==='glass'?'classic':'glass');apply();};
-{const hd=document.querySelector('.head');if(hd)hd.insertBefore(btn,hd.querySelector('.ring'));else document.body.appendChild(btn);}
+// ---- Glass is the only theme ----
+document.body.classList.add('glass');
+try{localStorage.removeItem(KEY);}catch(e){}
 window.addEventListener('resize',layout);
-apply();
+layout();
 })();
