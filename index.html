@@ -1087,35 +1087,49 @@ function refresh(){ if(typeof window.trackerRefresh==='function') window.tracker
 // Shown on opening (when a session is saved) and when the app comes back after a while,
 // so a device never builds on an old copy. If the cloud can't be reached, the person can
 // retry or carry on with this device's copy (uploads still merge safely).
-let gateEl=null,gateOn=false,gateTimer=null,hiddenAt=0;
+let gateEl=null,gateOn=false,gateTimer=null,hiddenAt=0,gateFail=false,gateBusy=false;
+// A phone that has just woken up often drops the first request or two while its connection
+// comes back. Try quietly a few times before saying the cloud can't be reached.
+async function pullRetry(){
+  let err;
+  for(const wait of [0,1500,4000,8000]){
+    if(wait)await new Promise(r=>setTimeout(r,wait));
+    try{return await pull();}catch(e){err=e;}
+  }
+  throw err;
+}
 function gateShow(state){
   if(!gateEl){
     gateEl=document.createElement('div');gateEl.id='syncGate';gateEl.setAttribute('role','alertdialog');gateEl.setAttribute('aria-live','polite');
     document.body.appendChild(gateEl);
   }
-  gateOn=true;gateEl.classList.add('on');
+  gateOn=true;gateFail=state!=='busy';gateEl.classList.add('on');
   if(state==='busy'){
     gateEl.innerHTML='<div class="box"><div class="spin"></div><div class="t">Updating…</div><div class="s">Getting your latest entries before you edit.</div></div>';
   }else{
     gateEl.innerHTML='<div class="box"><div class="t">Can\'t reach the cloud</div>'
       +'<div class="s">This device may be showing an older copy. Try again, or continue: your changes will be merged safely when the connection is back.</div>'
-      +'<div class="acts"><button class="main" type="button">Try again</button><button type="button">Continue anyway</button></div></div>';
+      +'<div class="acts"><button class="main" type="button">Try again</button><button type="button">Continue anyway</button></div>'
+      +'<div class="s why"></div></div>';
+    gateEl.querySelector('.why').textContent=lastError?'Details: '+lastError+' · it will retry by itself when the connection is back.':'Still trying in the background.';
     const [retry,go]=gateEl.querySelectorAll('button');
     retry.onclick=()=>gatedSync();
     go.onclick=()=>gateHide();
   }
 }
-function gateHide(){gateOn=false;clearTimeout(gateTimer);if(gateEl)gateEl.classList.remove('on');}
+function gateHide(){gateOn=false;gateFail=false;clearTimeout(gateTimer);if(gateEl)gateEl.classList.remove('on');}
 async function gatedSync(){
   if(!user){gateHide();return;}
+  if(gateBusy)return;gateBusy=true;
   gateShow('busy');
   clearTimeout(gateTimer);
-  gateTimer=setTimeout(()=>{if(gateOn)gateShow('fail');},10000);   // no answer in 10 s: offer the choice
+  gateTimer=setTimeout(()=>{if(gateOn)gateShow('fail');},25000);   // still nothing after the quiet retries: offer the choice
   let ok=true;
   try{
     if(typeof window.trackerBeforePull==='function'){try{await window.trackerBeforePull();}catch(e){}}
-    await pull();lastError='';
+    await pullRetry();lastError='';
   }catch(e){ok=false;lastError=(e&&e.message)||String(e);}
+  gateBusy=false;
   refresh();setStatus();
   if(ok)afterPull();
   if(ok)gateHide();else gateShow('fail');
@@ -1147,7 +1161,7 @@ let pulledOk=false;
 async function onSignedIn(){
   gateShow('busy');
   try{
-    const {cloud}=await pull();
+    const {cloud}=await pullRetry();
     const a=adoptAnon(cloud);
     adoptAnonPlan();
     if(a.conflicts.length) addNotice('account','kept the cloud value for '+a.conflicts.length+' field(s) that were set differently on this device (backup kept on this device): '+a.conflicts.slice(0,3).join(', '));
@@ -1354,7 +1368,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){hiddenAt=Date.now();if(typeof window.trackerHidden==='function')window.trackerHidden();flush();return;}
   if(user&&hiddenAt&&Date.now()-hiddenAt>=20000) gatedSync(); else syncNow();
 });
-window.addEventListener('online',()=>syncNow());
+window.addEventListener('online',()=>{if(gateFail)gatedSync();else syncNow();});
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
