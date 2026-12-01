@@ -165,6 +165,19 @@ css.textContent=`
 .cwkh .nav{margin-left:auto;display:flex;gap:6px;}
 .cc .cwon{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:#6CCB73;}
 .cnoteprev{padding:10px 14px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.45;color:var(--ink);cursor:pointer;max-height:6.2em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent);}
+.cchip.rem{background:rgba(242,193,78,.16)!important;color:var(--ink);border-left:2px solid #F2C14E;border-radius:2px 3px 3px 2px;font-weight:600;}
+@media (max-width:699px){.cchip.rem{white-space:normal;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:break-word;padding:1px 2px;}}
+.cc .cevd{position:absolute;top:6px;left:5px;width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.45);}
+.crow .cpin{width:22px;flex:none;text-align:center;font-size:14px;}
+.crow .crep,.cdrem .crep,.remstrip .crep{font-size:11.5px;color:var(--muted);font-weight:600;flex:none;}
+.cskind{margin:0 0 12px;}
+.crep-seg{margin:0 0 8px;}
+.cdrem{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;}
+.cdrem button,.remstrip button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:rgba(242,193,78,.10);border:1px solid rgba(242,193,78,.30);border-radius:12px;padding:9px 12px;color:var(--ink);font:600 14px 'Inter',sans-serif;cursor:pointer;}
+.cdrem .w,.remstrip .w{font-size:11.5px;color:#F2C14E;font-weight:700;flex:none;}
+.cdrem .t,.remstrip .t{flex:1;min-width:0;overflow-wrap:anywhere;}
+.remstrip{display:flex;flex-direction:column;gap:6px;margin:0 0 16px;}
+.remstrip .w{min-width:74px;}
 .cnoteprev ul,.cnoteprev ol{margin:2px 0;padding-left:18px;}
 .cnoteprev .lbl{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:2px;}
 `;
@@ -189,6 +202,7 @@ view.innerHTML=`
     <div class="bb"><button type="button" id="cpBack">Back to Track</button><button type="button" class="go" id="cpDone">✓ Done planning</button></div></div>
   <div class="cdh"><button type="button" class="cbtn" id="calBack" aria-label="Back to month">‹ Month</button><span class="d" id="cdDay"></span><span class="s" id="cdMon"></span>
     <span class="nav"><button type="button" class="cbtn" id="cdPrev" aria-label="Previous day">‹</button><button type="button" class="cbtn" id="cdNext" aria-label="Next day">›</button></span></div>
+  <div class="cdrem" id="cdRem"></div>
   <div class="cdsum"><span id="cdSum"></span><button type="button" class="tleft" id="cdLeft"></button></div>
   <div class="ctl" id="calTL"></div>
   <section id="calNoteSec">
@@ -215,10 +229,12 @@ sheetWrap.className='csheet-wrap';
 sheetWrap.innerHTML=`<div class="dim"></div>
 <div class="csheet" role="dialog" aria-modal="true" aria-labelledby="csTitle">
   <div class="grab"></div><h3 id="csTitle">New event</h3>
+  <div class="cseg cskind" id="csKind"><button type="button" data-k="rem">📌 Reminder</button><button type="button" data-k="event">🕘 Event</button></div>
   <input class="cin title" id="csName" maxlength="200" placeholder="Event title" autocomplete="off">
   <label class="cfld"><span>Date</span><input type="date" id="csDate"></label>
-  <div class="ctwo"><label class="cfld"><span>Start</span><input type="time" id="csStart"></label><label class="cfld"><span>End</span><input type="time" id="csEnd"></label></div>
-  <p class="clbl">Colour</p><div class="cswatch" id="csColors"></div>
+  <div class="ctwo" id="csTimes"><label class="cfld"><span>Start</span><input type="time" id="csStart"></label><label class="cfld"><span>End</span><input type="time" id="csEnd"></label></div>
+  <div id="csRepWrap"><p class="clbl">Repeat</p><div class="cseg crep-seg" id="csRep"><button type="button" data-r="">Once</button><button type="button" data-r="monthly">Every month</button><button type="button" data-r="yearly">Every year</button></div></div>
+  <p class="clbl" id="csColLbl">Colour</p><div class="cswatch" id="csColors"></div>
   <p class="clbl">Note</p><div id="csNote" data-ph="Optional note…"></div>
   <div class="cerr" id="csErr"></div>
   <div class="cacts"><button type="button" class="cdel" id="csDel">Delete</button><button type="button" id="csCancel">Cancel</button><button type="button" class="csave" id="csSave">Save event</button></div>
@@ -244,7 +260,19 @@ function fmt(t,ampm){const m=mins(t);if(m==null)return '';let h=Math.floor(m/60)
 function dur(m){const h=Math.floor(m/60),r=m%60;return [h?h+'h':'',r?r+'m':''].filter(Boolean).join(' ')||'0m';}
 const newId=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 function items(){const all=P()?P().all():{};return Object.keys(all).map(id=>Object.assign({id},all[id])).filter(x=>x&&!x.deleted&&x.day);}
-function eventsOn(day,list){return (list||items()).filter(x=>x.day===day).sort((a,b)=>
+// A reminder is an item with a date but no time. It can repeat every month or every year.
+const isRem=x=>mins(x.start_time)==null;
+function remHits(r,dIso){
+  if(r.day===dIso)return true;
+  if(!r.recur||dIso<r.day)return false;
+  const y=+dIso.slice(0,4),m=+dIso.slice(5,7),d=+dIso.slice(8,10),last=new Date(y,m,0).getDate(),rd=+r.day.slice(8,10);
+  if(r.recur==='yearly')return +r.day.slice(5,7)===m&&Math.min(rd,last)===d;
+  if(r.recur==='monthly')return Math.min(rd,last)===d;
+  return false;
+}
+function remindersOn(dIso,list){return (list||items()).filter(x=>isRem(x)&&remHits(x,dIso)).sort((a,b)=>String(a.title).localeCompare(String(b.title)));}
+const REP={monthly:'Every month',yearly:'Every year'};
+function eventsOn(day,list){return (list||items()).filter(x=>x.day===day&&!isRem(x)).sort((a,b)=>
   (a.start_time||'').localeCompare(b.start_time||'')||(a.end_time||'').localeCompare(b.end_time||'')||String(a.title).localeCompare(String(b.title)));}
 function tasksLeft(){const T=(days[sel]&&days[sel].tasks)||{};let n=0;
   (typeof TASK_LISTS!=='undefined'?TASK_LISTS:TASK_COLS).forEach(([c])=>(T[c]||[]).forEach(x=>{if(x&&String(x.t||'').trim()&&!x.d&&!x.sk)n++;}));return n;}
@@ -256,43 +284,52 @@ function cycle(ev){P().put({id:ev.id,status:((ev.status||0)+1)%3});render();}
 
 let mode='day';
 
-// ---------- month view ----------
+// ---------- month view: reminders only ----------
+// Month is for remembering dated things (birthdays, renewals, bills). Timed events live in Day and Week;
+// a day that has some only gets a faint dot.
+function remRow(r,whenTxt,sub){
+  const b=document.createElement('button');b.type='button';
+  const w=document.createElement('span');w.className='w';w.textContent=whenTxt;
+  const t=document.createElement('span');t.className='t';t.textContent=r.title;
+  b.append(w,t);
+  if(sub){const x=document.createElement('span');x.className='crep';x.textContent=sub;b.appendChild(x);}
+  b.onclick=()=>openSheet(r);return b;}
 function renderMonth(list){
   const g=$('calGrid');g.innerHTML='';
   const n=dim(),fd=firstDow(),tIso=todayIso();
   for(let i=0;i<fd;i++){const e=document.createElement('div');e.className='cc empty';g.appendChild(e);}
   for(let d=1;d<=n;d++){
-    const dIso=iso(year,month0,d),evs=eventsOn(dIso,list);
+    const dIso=iso(year,month0,d),rems=remindersOn(dIso,list),nev=eventsOn(dIso,list).length;
     const b=document.createElement('button');b.type='button';
     b.className='cc'+(dIso<tIso?' past':'')+(dIso===tIso?' today':'')+(d===sel?' sel':'');
     const num=document.createElement('div');num.className='n';
     if(dIso===tIso){const s=document.createElement('span');s.textContent=d;num.appendChild(s);}else num.textContent=d;
     b.appendChild(num);
-    evs.slice(0,2).forEach(ev=>{const c=document.createElement('div');c.className='cchip'+(ev.status===2?' cx':'');
-      c.style.background=COLORS[ev.color]||COLORS.green;c.textContent=ev.title;b.appendChild(c);});
-    if(evs.length>2){const m=document.createElement('div');m.className='cmore';m.textContent='+'+(evs.length-2)+' more';b.appendChild(m);}
+    rems.slice(0,2).forEach(r=>{const c=document.createElement('div');c.className='cchip rem';c.textContent=r.title;b.appendChild(c);});
+    if(rems.length>2){const m=document.createElement('div');m.className='cmore';m.textContent='+'+(rems.length-2)+' more';b.appendChild(m);}
+    if(nev){const e=document.createElement('div');e.className='cevd';e.setAttribute('aria-hidden','true');b.appendChild(e);}
     if(typeof dayWon==='function'&&dayWon(days[d])){const w=document.createElement('div');w.className='cwon';w.title='Day won';w.setAttribute('aria-hidden','true');b.appendChild(w);}
     if(rtText(planNoteOf(d))){const pn=document.createElement('div');pn.className='npen';pn.textContent='✎';pn.setAttribute('aria-hidden','true');b.appendChild(pn);}
-    b.setAttribute('aria-label',dow(d)+' '+d+' '+MONTHS[month0]+(evs.length?', '+evs.length+' event'+(evs.length>1?'s':''):'')+(rtText(planNoteOf(d))?', has a note':''));
+    b.setAttribute('aria-label',dow(d)+' '+d+' '+MONTHS[month0]+(rems.length?', '+rems.length+' reminder'+(rems.length>1?'s':''):'')+(nev?', '+nev+' event'+(nev>1?'s':''):'')+(rtText(planNoteOf(d))?', has a note':''));
     b.onclick=()=>{if(sel===d){openDay();return;}sel=d;render();};
     g.appendChild(b);
   }
   $('calSelTitle').textContent=dow(sel)+' '+sel+' '+MONTHS[month0].slice(0,3);
   const card=$('calSelCard');card.innerHTML='';
-  const evs=eventsOn(selIso(),list);
-  evs.forEach(ev=>{const r=document.createElement('div');r.className='crow'+(ev.status===2?' cx':'');
-    const bar=document.createElement('span');bar.className='cbar';bar.style.background=COLORS[ev.color]||COLORS.green;
-    const tm=document.createElement('span');tm.className='ctm';tm.textContent=fmt(ev.start_time,true);
-    const tt=document.createElement('span');tt.className='ctt';tt.textContent=ev.title;
-    r.append(bar,tm,tt,check(ev.status||0,()=>cycle(ev),ev.title));
-    r.onclick=()=>openSheet(ev);card.appendChild(r);});
+  const rems=remindersOn(selIso(),list),nev=eventsOn(selIso(),list).length;
+  rems.forEach(r=>{const row=document.createElement('div');row.className='crow';
+    const pin=document.createElement('span');pin.className='cpin';pin.textContent='📌';
+    const tt=document.createElement('span');tt.className='ctt';tt.textContent=r.title;
+    row.append(pin,tt);
+    if(REP[r.recur]){const rp=document.createElement('span');rp.className='crep';rp.textContent=REP[r.recur];row.appendChild(rp);}
+    row.onclick=()=>openSheet(r);card.appendChild(row);});
   const nt=planNoteOf(sel);
   if(rtText(nt)){const np=document.createElement('div');np.className='cnoteprev';
     const l=document.createElement('span');l.className='lbl';l.textContent='Note';
     const body=document.createElement('div');body.innerHTML=rtHtml(nt);np.append(l,body);np.onclick=openDay;card.appendChild(np);}
   const left=tasksLeft();
   const foot=document.createElement('div');foot.className='cempty';foot.style.cursor='pointer';
-  foot.textContent=(evs.length||rtText(nt)?'':'No events. Tap + to add one. ')+(left?left+' task'+(left>1?'s':'')+' left · ':'')+'Open day ›';
+  foot.textContent=(rems.length?'':'No reminders. Tap + to add one. ')+(nev?nev+' event'+(nev>1?'s':'')+' · ':'')+(left?left+' task'+(left>1?'s':'')+' left · ':'')+'Open day ›';
   if(left){foot.style.color='#F2C14E';}
   foot.onclick=openDay;card.appendChild(foot);
 }
@@ -301,6 +338,9 @@ function renderMonth(list){
 function renderDay(list){
   $('cdDay').textContent=dow(sel)+' '+sel;$('cdMon').textContent=MONTHS[month0];
   const dIso=selIso(),evs=eventsOn(dIso,list);
+  const rb=$('cdRem');rb.innerHTML='';
+  remindersOn(dIso,list).forEach(r=>rb.appendChild(remRow(r,'📌',REP[r.recur])));
+  rb.style.display=rb.children.length?'':'none';
   dayNoteEd.set(planNoteOf(sel));noteCount(planNoteOf(sel));
   const done=evs.filter(e=>e.status===1).length,cx=evs.filter(e=>e.status===2).length;
   $('cdSum').textContent=evs.length?('Events '+done+' of '+evs.length+' done'+(cx?' · '+cx+' cancelled':'')):'No events';
@@ -456,8 +496,22 @@ planBtn.onclick=e=>{e.stopPropagation();planTomorrow();};
 if(planRow)planRow.appendChild(planBtn);
 function drawPlanBtn(){const t=new Date(year,month0,sel+1);planBtn.textContent='Plan '+DOW[t.getDay()]+' ›';
   planBtn.setAttribute('aria-label','Plan tomorrow, '+DOW[t.getDay()]+' '+t.getDate()+', in Plan');}
+// ---------- Track: what's coming up (reminders for the next 7 days) ----------
+const remSec=document.createElement('section');remSec.id='remSec';remSec.className='remstrip trackOnly';
+const dayHead=document.querySelector('.day-head');if(dayHead)dayHead.after(remSec);
+function whenLabel(dIso){
+  const t=new Date(REAL.getFullYear(),REAL.getMonth(),REAL.getDate()),d=new Date(+dIso.slice(0,4),+dIso.slice(5,7)-1,+dIso.slice(8,10));
+  const k=Math.round((d-t)/864e5);
+  if(k===0)return '📌 Today';if(k===1)return 'Tomorrow';if(k>1&&k<7)return 'In '+k+' days';
+  return DOW3[d.getDay()]+' '+d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3);}
+function drawRemStrip(){
+  remSec.innerHTML='';const list=items();
+  for(let k=0;k<7;k++){const dt=new Date(year,month0,sel+k),dIso=iso(dt.getFullYear(),dt.getMonth(),dt.getDate());
+    remindersOn(dIso,list).forEach(r=>remSec.appendChild(remRow(r,whenLabel(dIso))));}
+  remSec.style.display=remSec.children.length?'':'none';
+}
 const baseRenderC=render;
-render=function(){baseRenderC();drawPlanBtn();};
+render=function(){baseRenderC();drawPlanBtn();drawRemStrip();};
 
 function renderCalendar(){
   monthEl.style.display=mode==='month'?'':'none';
@@ -500,18 +554,31 @@ Object.keys(COLORS).forEach(k=>{const b=document.createElement('button');b.type=
   b.onclick=()=>{color=k;paintColors();};sw.appendChild(b);});
 function paintColors(){sw.querySelectorAll('button').forEach(b=>{const on=b.dataset.c===color;b.classList.toggle('on',on);b.textContent=on?'✓':'';b.setAttribute('aria-pressed',on);});}
 const noteEd=richEditor($('csNote'),v=>{noteVal=v;});
-function openSheet(ev,at,onDay){
+let kind='event',rep='';
+function paintKind(){
+  const r=kind==='rem';
+  $('csKind').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===kind));
+  $('csRep').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.r===rep));
+  $('csTimes').style.display=$('csColLbl').style.display=$('csColors').style.display=r?'none':'';$('csRepWrap').style.display=r?'':'none';
+  $('csTitle').textContent=(editing?'Edit ':'New ')+(r?'reminder':'event');
+  $('csName').placeholder=r?'e.g. Bae’s birthday, Renew APC':'Event title';
+  $('csSave').textContent=r?'Save reminder':'Save event';
+}
+$('csKind').querySelectorAll('button').forEach(b=>b.onclick=()=>{kind=b.dataset.k;$('csErr').textContent='';paintKind();});
+$('csRep').querySelectorAll('button').forEach(b=>b.onclick=()=>{rep=b.dataset.r;paintKind();});
+function openSheet(ev,at,onDay,k){
   editing=ev||null;
-  $('csTitle').textContent=ev?'Edit event':'New event';
+  kind=ev?(isRem(ev)?'rem':'event'):(k||'event');rep=ev&&REP[ev.recur]?ev.recur:'';
+  $('csKind').style.display=ev?'none':'';
   $('csName').value=ev?ev.title:'';
   $('csDate').value=ev?ev.day:(onDay||selIso());
   let s,e;
-  if(ev){s=ev.start_time;e=ev.end_time;}
+  if(ev&&!isRem(ev)){s=ev.start_time;e=ev.end_time;}
   else{const base=at!=null?at:selIso()===todayIso()?Math.min(23*60,(new Date().getHours()+1)*60):9*60;s=hm(base);e=hm(Math.min(23*60+59,base+60));}
   $('csStart').value=s;$('csEnd').value=e;
   color=ev&&COLORS[ev.color]?ev.color:'green';paintColors();
   noteVal=ev?(ev.note||''):'';noteEd.ed.dataset.v='\u0000';noteEd.set(noteVal);
-  $('csErr').textContent='';$('csDel').style.display=ev?'':'none';
+  $('csErr').textContent='';$('csDel').style.display=ev?'':'none';paintKind();
   sheetWrap.classList.add('open');
   if(!ev)setTimeout(()=>$('csName').focus(),50);
 }
@@ -519,11 +586,13 @@ function closeSheet(){sheetWrap.classList.remove('open');editing=null;if(documen
 function save(){
   const title=$('csName').value.trim(),day=$('csDate').value,s=$('csStart').value,e=$('csEnd').value;
   const err=$('csErr');
-  if(!title){err.textContent='Give the event a title.';$('csName').focus();return;}
+  const r=kind==='rem';
+  if(!title){err.textContent='Give the '+(r?'reminder':'event')+' a title.';$('csName').focus();return;}
   if(!/^\d{4}-\d{2}-\d{2}$/.test(day)){err.textContent='Pick a date.';return;}
-  if(mins(s)==null||mins(e)==null){err.textContent='Pick a start and end time.';return;}
-  if(mins(e)<=mins(s)){err.textContent='End time must be after the start time.';return;}
-  const fields={day,start_time:s,end_time:e,title,color,note:noteVal||''};
+  if(!r&&(mins(s)==null||mins(e)==null)){err.textContent='Pick a start and end time.';return;}
+  if(!r&&mins(e)<=mins(s)){err.textContent='End time must be after the start time.';return;}
+  const fields=r?{day,start_time:null,end_time:null,recur:rep||null,title,color,note:noteVal||''}
+               :{day,start_time:s,end_time:e,recur:null,title,color,note:noteVal||''};
   if(editing)P().put(Object.assign({id:editing.id},fields));
   else P().put(Object.assign({id:newId(),status:0,deleted:false},fields));
   closeSheet();
@@ -539,7 +608,7 @@ $('csDel').onclick=()=>{if(!editing)return;if(!confirm('Delete "'+editing.title+
   P().put({id:editing.id,deleted:true});closeSheet();render();};
 $('csName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save();}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetWrap.classList.contains('open'))closeSheet();});
-fab.onclick=()=>openSheet(null);
+fab.onclick=()=>mode==='month'?openSheet(null,null,null,'rem'):openSheet(null);
 
 // Keep the "now" line moving while the day view is open.
 setInterval(()=>{if(document.body.classList.contains('calmode')&&mode==='day'&&!sheetWrap.classList.contains('open'))renderCalendar();},60000);

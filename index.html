@@ -783,7 +783,7 @@ function pendingReviews(){
 // Same model as days: cache (what the screen edits) and baseline (what the cloud held);
 // only changed fields are sent. Deleting sets deleted=true so other devices learn about it.
 const PLAN_TABLE='tracker_plan_items';
-const ITEM_FIELDS=['day','start_time','end_time','title','color','status','note','deleted'];
+const ITEM_FIELDS=['day','start_time','end_time','recur','title','color','status','note','deleted'];
 const ITEM_COLS='id,'+ITEM_FIELDS.join(',');
 const planKey=()=>ns()+'plan';
 const readPlan=()=>parse(ls.get(planKey()),null)||{};
