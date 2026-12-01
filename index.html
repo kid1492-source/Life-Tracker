@@ -54,7 +54,7 @@
   .chart h3{margin:0 4px 2px;font-size:14px;font-weight:600;}
   .chart .sub{margin:0 4px 10px;font-size:12px;color:var(--muted);}
   .chart svg{display:block;width:100%;height:auto;overflow:visible;}
-  .chart svg text{font-family:'Inter',sans-serif;fill:var(--muted);font-size:9px;}
+  .chart svg text{font-family:'Inter',sans-serif;fill:var(--muted);font-size:10.5px;}
   .chart svg .hit{cursor:pointer;}
   .chart .legend{display:flex;gap:14px;flex-wrap:wrap;margin:8px 4px 0;font-size:11.5px;color:var(--muted);}
   .chart .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;}
@@ -2447,18 +2447,22 @@ function renderDashboard(){
   if(!any){const r=document.createElement('div');r.className='ref empty';r.textContent='No reflections yet. Add one in Daily Review on any day.';rf.appendChild(r);}
 
   // --- Daily points column chart ---
-  const cols=e||n;const W=340,H=150,L=22,B=18,T=8,R=4,pw=W-L-R,ph=H-T-B,bw=pw/cols;
+  // Every day of the month gets a slot (days not reached yet stay empty), and the chart is drawn
+  // at the width it is shown at, so text and bars keep their size on a phone, tablet or PC.
+  const realW=el=>Math.max(300,Math.round((el&&el.clientWidth)||340));
   let host=document.getElementById('cDaily');host.innerHTML='';
+  const cols=n;const W=realW(host),H=170,L=34,B=20,T=10,R=4,pw=W-L-R,ph=H-T-B,bw=pw/cols;
   let svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Daily points'},host);
   [0,MAX/2,MAX].forEach(v=>{const y=T+ph-(v/MAX)*ph;svgEl('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:'#3C3B37','stroke-width':1},svg);
     const t=svgEl('text',{x:L-5,y:y+3,'text-anchor':'end'},svg);t.textContent=Math.round(v/MAX*100)+'%';});
   for(let d=1;d<=cols;d++){const v=pts[d-1],x=L+(d-1)*bw,h=(v/MAX)*ph;
-    if(d<=e&&v>0){const r=svgEl('rect',{x:x+1,y:T+ph-h,width:Math.max(2,bw-2),height:h,rx:2,fill:tl(v/MAX*100)},svg);
+    const bwid=Math.min(Math.max(2,bw-3),26),bx=x+(bw-bwid)/2;
+    if(d<=e&&v>0){const r=svgEl('rect',{x:bx,y:T+ph-h,width:bwid,height:h,rx:3,fill:tl(v/MAX*100)},svg);
       if(d===e&&year===REAL.getFullYear()&&month0===REAL.getMonth()){r.setAttribute('stroke','#F5F3EC');r.setAttribute('stroke-width','1.2');}}
-    else if(d<=e){svgEl('rect',{x:x+1,y:T+ph-2,width:Math.max(2,bw-2),height:2,rx:1,fill:'#55534B'},svg);}
+    else if(d<=e){svgEl('rect',{x:bx,y:T+ph-2,width:bwid,height:2,rx:1,fill:'#55534B'},svg);}
     const hit=svgEl('rect',{x:x,y:T,width:bw,height:ph,fill:'transparent',class:'hit'},svg);
     hookTip(hit,dayLabel(d),d<=e?(Math.round(v/MAX*100)+'% ('+v+' of '+MAX+')'):'—');
-    if(cols<=14||d===1||d%5===0){const t=svgEl('text',{x:x+bw/2,y:H-4,'text-anchor':'middle'},svg);t.textContent=d;}}
+    if(bw>=22||d===1||d%5===0){const t=svgEl('text',{x:x+bw/2,y:H-5,'text-anchor':'middle'},svg);t.textContent=d;}}
   if(e){const y=T+ph-(avg/MAX)*ph;svgEl('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:'#F5F3EC','stroke-width':1,'stroke-dasharray':'4 3',opacity:.7},svg);}
   // table view
   const td=document.getElementById('tDaily');td.innerHTML='';
@@ -2470,11 +2474,11 @@ function renderDashboard(){
   // rows: [key,label] habit rows, ['__sep'] a divider, ['__early','Early win'] the summary row.
   function heat(hostId,rows,get,lab2,lab0,zero){
     const host=document.getElementById(hostId);host.innerHTML='';
-    const cols=e||n,LW=84,Wd=340,gap=2,cw=(Wd-LW)/cols,ch=14,top=2,SEP=10;
+    const cols=n,LW=96,Wd=realW(host),gap=3,cw=(Wd-LW)/cols,ch=Math.max(12,Math.min(20,Math.round(cw-gap))),top=2,SEP=10;
     const hOf=r=>r[0]==='__sep'?SEP:ch+gap;
-    const Hh=top+rows.reduce((a,r)=>a+hOf(r),0)+14;
+    const Hh=top+rows.reduce((a,r)=>a+hOf(r),0)+16;
     const svg=svgEl('svg',{viewBox:`0 0 ${Wd} ${Hh}`,role:'img'},host);
-    for(let d=1;d<=cols;d++){if(cols<=14||d===1||d%5===0){const t=svgEl('text',{x:LW+(d-1)*cw+cw/2,y:Hh-3,'text-anchor':'middle'},svg);t.textContent=d;}}
+    for(let d=1;d<=cols;d++){if(cw>=22||d===1||d%5===0){const t=svgEl('text',{x:LW+(d-1)*cw+cw/2,y:Hh-3,'text-anchor':'middle'},svg);t.textContent=d;}}
     let y=top;
     rows.forEach(row=>{const [key,label]=row;
       if(key==='__sep'){svgEl('line',{x1:8,x2:Wd,y1:y+SEP/2-1,y2:y+SEP/2-1,stroke:'#55534B','stroke-width':.8},svg);y+=SEP;return;}
@@ -2483,8 +2487,8 @@ function renderDashboard(){
       if(early){t.style.fill='#F5F3EC';t.style.fontWeight='700';}
       for(let d=1;d<=cols;d++){const x=LW+(d-1)*cw,o=days[d];
         const st=early?(earlyWin(o)?1:0):get(key,d);
-        let a={x:x+gap/2,y:y,width:cw-gap,height:ch,rx:2};
-        if(d>e)Object.assign(a,{fill:'none',stroke:'#3C3B37','stroke-width':.6,'stroke-dasharray':'2 2'});
+        const cwid=Math.min(cw-gap,ch+6);let a={x:x+(cw-cwid)/2,y:y,width:cwid,height:ch,rx:3};
+        if(d>e)a.fill='rgba(255,255,255,.06)';                    // a day not reached yet
         else if(st===1)a.fill=GREEN;
         else if(st===2)a.fill=AMBER;
         else a.fill=zero;
@@ -2505,13 +2509,13 @@ function renderDashboard(){
   const sums=Array(7).fill(0),cnt=Array(7).fill(0);
   for(let d=1;d<=e;d++){const w=new Date(year,month0,d).getDay();sums[w]+=pts[d-1];cnt[w]++;}
   host=document.getElementById('cWeekday');host.innerHTML='';
-  const W2=340,H2=120,L2=22,B2=18,T2=8,pw2=W2-L2-4,ph2=H2-T2-B2,bw2=pw2/7;
+  const W2=realW(host),H2=150,L2=34,B2=20,T2=16,pw2=W2-L2-4,ph2=H2-T2-B2,bw2=pw2/7;
   svg=svgEl('svg',{viewBox:`0 0 ${W2} ${H2}`,role:'img'},host);
   [0,MAX/2,MAX].forEach(v=>{const y=T2+ph2-(v/MAX)*ph2;svgEl('line',{x1:L2,x2:W2-4,y1:y,y2:y,stroke:'#3C3B37','stroke-width':1},svg);
     const t=svgEl('text',{x:L2-5,y:y+3,'text-anchor':'end'},svg);t.textContent=Math.round(v/MAX*100)+'%';});
   const avgs=sums.map((s,i)=>cnt[i]?s/cnt[i]:0),top=Math.max(...avgs);
   avgs.forEach((a,i)=>{const x=L2+i*bw2,h=(a/MAX)*ph2;
-    if(cnt[i])svgEl('rect',{x:x+6,y:T2+ph2-h,width:bw2-12,height:h,rx:3,fill:tl(a/MAX*100)},svg);
+    const ww=Math.min(bw2-12,44);if(cnt[i])svgEl('rect',{x:x+(bw2-ww)/2,y:T2+ph2-h,width:ww,height:h,rx:4,fill:tl(a/MAX*100)},svg);
     const hit=svgEl('rect',{x:x,y:T2,width:bw2,height:ph2,fill:'transparent',class:'hit'},svg);
     hookTip(hit,DOW[i]+' · '+cnt[i]+' day'+(cnt[i]===1?'':'s'),cnt[i]?Math.round(a/MAX*100)+'% avg':'—');
     const t=svgEl('text',{x:x+bw2/2,y:H2-4,'text-anchor':'middle'},svg);t.textContent=DOW[i];

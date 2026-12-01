@@ -101,6 +101,14 @@ body.glass .jsearch input,body.glass .gratbox input,body.glass .ttxt,body.glass 
   body.glass .gcol{display:flex;flex-direction:column;min-width:0;}
   body.glass .gcol.l{position:sticky;top:16px;}
   body.glass .gcol>section,body.glass .gcol>.day-head{margin-top:0;}
+  body.glass #dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:start;}
+  body.glass #dash>*{grid-column:1/-1;order:10;min-width:0;}
+  body.glass #dash>#insBox{order:-2;}body.glass #dash>.kpis{order:-1;}
+  body.glass #dash>.chart:has(#cDaily){order:1;}
+  body.glass #dash>.chart:has(#cPrayers){order:2;grid-column:auto;}
+  body.glass #dash>.chart:has(#cHabits){order:3;grid-column:auto;grid-row:span 2;}
+  body.glass #dash>.chart:has(#cWeekday){order:4;grid-column:1;}
+  body.glass #dash>.chart:has(#dashTargets){order:5;grid-column:1/-1;}
   body.glass #saveBar{left:124px;}
 }
 `;
@@ -137,5 +145,7 @@ function layout(){
 document.body.classList.add('glass');
 try{localStorage.removeItem(KEY);}catch(e){}
 window.addEventListener('resize',layout);
+// Charts are drawn at their shown width, so draw them again when the screen size changes.
+let rT=0;window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(()=>{if(document.body.classList.contains('dashmode')&&typeof renderDashboard==='function')renderDashboard();},250);});
 layout();
 })();
