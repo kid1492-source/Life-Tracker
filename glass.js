@@ -76,7 +76,7 @@ body.glass .jsearch input,body.glass .gratbox input,body.glass .ttxt,body.glass 
   body.glass .tabs .tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 6px;border-radius:16px;font-size:11.5px;}
   body.glass .tabs .tab::before{font-size:18px;line-height:1;}
   body.glass #tabTrack::before{content:'✓';}body.glass #tabCal::before{content:'🗓';}
-  body.glass #tabDash::before{content:'📈';}body.glass #tabJournal::before{content:'📖';}
+  body.glass #tabDash::before{content:'📈';}body.glass #tabJournal::before{content:'📖';}body.glass #tabLearn::before{content:'📚';}
   body.glass #saveBar{padding:8px 12px calc(8px + env(safe-area-inset-bottom));}
   body.glass #saveBar button{padding:10px 0;font-size:14px;}
   body.glass .cfab{bottom:calc(150px + env(safe-area-inset-bottom));}
@@ -94,7 +94,7 @@ body.glass .jsearch input,body.glass .gratbox input,body.glass .ttxt,body.glass 
   body.glass .tabs .tab{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 4px;border-radius:16px;font-size:12px;}
   body.glass .tabs .tab::before{font-size:20px;line-height:1;}
   body.glass #tabTrack::before{content:'✓';}body.glass #tabCal::before{content:'🗓';}
-  body.glass #tabDash::before{content:'📈';}body.glass #tabJournal::before{content:'📖';}
+  body.glass #tabDash::before{content:'📈';}body.glass #tabJournal::before{content:'📖';}body.glass #tabLearn::before{content:'📚';}
   body.glass .head{align-items:center;}
   body.glass .mnav{max-width:360px;}
   body.glass .gcols{display:grid;grid-template-columns:minmax(330px,400px) minmax(0,1fr);gap:22px;align-items:start;}

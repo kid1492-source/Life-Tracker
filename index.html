@@ -468,7 +468,7 @@
     <button class="navbtn" id="nextM">Next ›</button>
   </div>
 
-  <div class="tabs" role="tablist"><button class="tab on" id="tabTrack" role="tab">Track</button><button class="tab" id="tabCal" role="tab">Plan</button><button class="tab" id="tabDash" role="tab">Dashboard</button><button class="tab" id="tabJournal" role="tab">Journal</button></div>
+  <div class="tabs" role="tablist"><button class="tab on" id="tabTrack" role="tab">Track</button><button class="tab" id="tabCal" role="tab">Plan</button><button class="tab" id="tabLearn" role="tab"><span class="tl-long">Daily learning</span><span class="tl-short">Learning</span></button><button class="tab" id="tabDash" role="tab">Dashboard</button><button class="tab" id="tabJournal" role="tab">Journal</button></div>
 
   <!-- Calendar -->
   <div class="cal">
@@ -2287,7 +2287,7 @@ const baseWoRender=render;
 render=function(){baseWoRender();renderWorkout();};
 
 // ---- Day history: earlier versions of the selected day, with restore ----
-const HIST_NAMES={solat:'Solat',solatNotes:'Prayer notes',protein:'Protein',pLog:'Protein entries',tasks:'Tasks',
+const HIST_NAMES={learn:'Daily learning',solat:'Solat',solatNotes:'Prayer notes',protein:'Protein',pLog:'Protein entries',tasks:'Tasks',
   workout:'Workout log',note:'Note',planNote:'Plan',mood:'Mood',tl:'FCPO learning hours',tlNote:'FCPO learning note'};
 const histKnown=()=>new Set([...Object.keys(blankDay()),...BOOL_KEYS,...Object.keys(HIST_NAMES)]);
 function histLabel(k){const g=document.querySelector('.row[data-key="'+k+'"] .goal');return g?g.textContent.trim():(HIST_NAMES[k]||k);}
@@ -2529,11 +2529,12 @@ function renderDashboard(){
 (function(){
   const wrap=document.querySelector('.wrap'),cal=wrap.querySelector('.cal'),dash=document.getElementById('dash');
   for(let el=cal;el&&el!==dash;el=el.nextElementSibling)el.classList.add('trackOnly');
-  const tabs={track:document.getElementById('tabTrack'),cal:document.getElementById('tabCal'),dash:document.getElementById('tabDash'),journal:document.getElementById('tabJournal')};
+  const tabs={track:document.getElementById('tabTrack'),cal:document.getElementById('tabCal'),learn:document.getElementById('tabLearn'),dash:document.getElementById('tabDash'),journal:document.getElementById('tabJournal')};
   function setView(v){
     document.body.classList.toggle('dashmode',v==='dash');
     document.body.classList.toggle('calmode',v==='cal');
     document.body.classList.toggle('journalmode',v==='journal');
+    document.body.classList.toggle('learnmode',v==='learn');
     if(v!=='journal')document.body.classList.remove('jwide');
     Object.keys(tabs).forEach(k=>tabs[k].classList.toggle('on',k===v));
     document.getElementById('saveBar').style.display=(v==='dash'||v==='journal')?'none':'';   // Sync now on Track and Plan
@@ -2541,6 +2542,7 @@ function renderDashboard(){
     if(v==='dash')renderDashboard();
     if(v==='cal'&&window.renderCalendar)window.renderCalendar();
     if(v==='journal'&&window.renderJournal)window.renderJournal();
+    if(v==='learn'&&window.renderLearning)window.renderLearning();
     window.scrollTo(0,0);}
   Object.keys(tabs).forEach(k=>{tabs[k].onclick=()=>setView(k);});
   window.trackerSetView=setView;
@@ -2572,6 +2574,7 @@ loadMonth();
 <script src="focus.js"></script>
 <script src="trading.js"></script>
 <script src="journal.js"></script>
+<script src="learning.js"></script>
 <script src="insights.js"></script>
 <script src="glass.js"></script>
 </body>
