@@ -1404,9 +1404,6 @@ function weekCount(key,y,m0,d){const s0=weekStart(y,m0,d);let c=0;
   for(let i=0;i<7;i++){const o=dayAt(s0.getFullYear(),s0.getMonth(),s0.getDate()+i);if(o&&o[key]===1)c++;}return c;}
 function monthCount(key){let c=0;for(let d=1;d<=dim();d++){const o=days[d];if(o&&o[key]===1)c++;}return c;}
 function periodCount(h,d){return h.per==='week'?weekCount(h.key,year,month0,d):monthCount(h.key);}
-const MONTH_TOTALS=[
-  {name:'Solat',target:()=>dim()*5,count:()=>{let c=0;for(let d=1;d<=dim();d++){const o=days[d];if(o)c+=o.solat.filter(s=>s===1).length;}return c;}},
-  {name:'Protein ≥120g days',target:()=>dim(),count:()=>{let c=0;for(let d=1;d<=dim();d++){const o=days[d];if(o&&o.protein>=120)c++;}return c;}}];
 function weekLabel(d){const s0=weekStart(year,month0,d),e0=new Date(s0.getFullYear(),s0.getMonth(),s0.getDate()+6);
   const f=t=>DOW[t.getDay()]+' '+t.getDate()+(t.getMonth()!==month0?' '+MONTHS[t.getMonth()].slice(0,3):'');
   const now=new Date(REAL.getFullYear(),REAL.getMonth(),REAL.getDate()),cur=now>=s0&&now<=e0;
@@ -1423,7 +1420,6 @@ function renderTargets(host,d){
   PERIOD_HABITS.filter(h=>h.per==='week').forEach(h=>host.appendChild(targetRow(h.name,periodCount(h,d),h.target)));
   hd('This month · '+MONTHS[month0]);
   PERIOD_HABITS.filter(h=>h.per==='month').forEach(h=>host.appendChild(targetRow(h.name,periodCount(h,d),h.target)));
-  MONTH_TOTALS.forEach(t=>host.appendChild(targetRow(t.name,t.count(),t.target())));
 }
 // Progress badge on each weekly / monthly habit row.
 function renderPeriodBadges(){
