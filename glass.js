@@ -148,4 +148,6 @@ window.addEventListener('resize',layout);
 // Charts are drawn at their shown width, so draw them again when the screen size changes.
 let rT=0;window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(()=>{if(document.body.classList.contains('dashmode')&&typeof renderDashboard==='function')renderDashboard();},250);});
 layout();
+// Glass is ready: show the page (index.html keeps it hidden until now).
+document.documentElement.classList.add('gready');
 })();

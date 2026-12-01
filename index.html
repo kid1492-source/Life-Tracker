@@ -16,6 +16,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+  /* Hide the page until the Glass look has loaded, so the old look never flashes.
+     The dark teal matches the Glass background. A 4-second safety shows the page regardless. */
+  html:not(.gready){background:#0e1d22;}
+  html:not(.gready) body{visibility:hidden;}
+</style>
+<script>setTimeout(function(){document.documentElement.classList.add('gready');},4000);</script>
+<style>
   :root{
     --paper:#262624;--card:#30302E;--ink:#F5F3EC;--muted:#9B978C;--line:#3C3B37;
     --pine:#D97757;--pine-soft:#3A2E28;--amber:#D9A15C;--amber-soft:#38301F;--track:#3C3B37;
