@@ -1,4 +1,5 @@
-// Track tab: FCPO learning hours, shown like play time in a game.
+// FCPO tab (trading learning journal): learning hours shown like play time in a game,
+// the day's "What I learned" note, and a journal of past days. Track shows a one-line reminder.
 // Sessions are stored per day as o.tl = {items:[{id,m,at,l}], run:{s,l}}: m = minutes,
 // and the day's learning note as o.tlNote (same rich-text format as the other notes);
 // at = start time (ms), l = label. run = a timer that is going (start time in ms).
@@ -16,6 +17,38 @@ const FORGOT=180;                      // minutes: ask before saving a longer ti
 // ---------- styles ----------
 const css=document.createElement('style');
 css.textContent=`
+#fcpo{display:none;}
+.fcpomode #fcpo{display:block;}
+.fcpomode .trackOnly,.fcpomode .mnav{display:none;}
+.fhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;}
+.fhead .t{font-size:22px;font-weight:700;line-height:1.2;}
+.fhead .s{font-size:12.5px;color:var(--muted);margin-top:2px;}
+.fnav{display:flex;gap:6px;flex:none;}
+.fnav button{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:12px;min-width:40px;height:40px;padding:0 12px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;}
+.fnav button[disabled]{opacity:.35;cursor:default;}
+@media (min-width:900px){#tlBox{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;}#tlBox .tl,#tlBox .tlnote{margin:0;}#tlBox .tlnote [data-min]{min-height:260px;}}
+.fhist{margin-top:26px;}
+.fhist .h{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 10px;}
+.fhist .h b{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#D9A15C;}
+.fhist .h span{font-size:12.5px;color:var(--muted);}
+.fday{display:block;width:100%;text-align:left;cursor:pointer;color:var(--ink);font:inherit;padding:12px 14px;}
+#fcpo .card.fday{margin:0 0 10px;}
+.fday .top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+.fday .d{font-size:12.5px;font-weight:700;color:var(--muted);}
+.fday .d.on{color:#F2C14E;}
+.fday .m{font-weight:800;color:#F2C14E;font-size:14px;}
+.fday .m.low{color:var(--muted);}
+.fday .tp{font-size:12px;color:var(--muted);}
+.fday .nt{font-size:14px;line-height:1.45;margin-top:4px;overflow-wrap:anywhere;}
+.fnone{color:var(--muted);font-size:13.5px;padding:4px 2px;}
+.tlmini{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:14px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;
+  background:linear-gradient(180deg,rgba(110,90,40,.28),rgba(20,30,34,.4));border:1px solid rgba(240,194,122,.3);}
+.tlmini .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#D9A15C;flex:none;}
+.tlmini .bar{flex:1;min-width:40px;height:6px;background:var(--track);border-radius:99px;overflow:hidden;}
+.tlmini .bar span{display:block;height:100%;background:#D9A15C;border-radius:99px;}
+.tlmini .v{font-weight:800;font-size:13.5px;flex:none;}
+.tlmini .v.hit{color:#7DCB7D;}
+.tlmini .go{color:var(--muted);font-size:13px;flex:none;}
 .tl{background:linear-gradient(180deg,#2f2a1f,#2b2b29);border:1px solid #5c4a26;border-radius:16px;padding:14px 14px 10px;margin-bottom:12px;box-shadow:var(--shadow);}
 .tl .h{display:flex;align-items:center;gap:8px;}
 .tl .h b{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#D9A15C;}
@@ -143,10 +176,19 @@ function stats(){
 }
 
 // ---------- markup ----------
+// FCPO has its own tab (the trading learning journal). Track keeps a one-line reminder.
 const cal=document.querySelector('.wrap .cal');
-const box=document.createElement('div');box.className='trackOnly';box.id='tlBox';
+const tab=document.createElement('div');tab.id='fcpo';
+tab.innerHTML=`<div class="fhead"><div><div class="t">FCPO journal</div><div class="s" id="fSub"></div></div>
+  <div class="fnav"><button type="button" id="fPrev" aria-label="Previous day">‹</button><button type="button" id="fToday">Today</button><button type="button" id="fNext" aria-label="Next day">›</button></div></div>`;
+document.querySelector('.wrap').insertBefore(tab,document.getElementById('tip'));
+const box=document.createElement('div');box.id='tlBox';tab.appendChild(box);
+const hist=document.createElement('div');hist.className='fhist';hist.innerHTML='<div class="h"><b>Journal</b><span></span></div><div class="fl"></div>';
+tab.appendChild(hist);
+const mini=document.createElement('button');mini.type='button';mini.className='trackOnly tlmini';mini.id='tlMini';
 const after=document.getElementById('focusBox')||cal;     // under Early wins and the goals
-after.parentNode.insertBefore(box,after.nextSibling);
+after.parentNode.insertBefore(mini,after.nextSibling);
+mini.onclick=()=>{const t=document.getElementById('tabFcpo');if(t)t.click();};
 // The card is redrawn often; the note lives beside it so typing is never interrupted.
 const cardHost=document.createElement('div');box.appendChild(cardHost);
 const noteWrap=document.createElement('div');noteWrap.className='tlnote';
@@ -238,6 +280,7 @@ function draw(){
       rw.append(t,m,l,del);ses.appendChild(rw);});
   }
   cardHost.appendChild(c);
+  drawMini(s,r,live);drawHead();drawHist();
   clearInterval(tick);
   if(r)tick=setInterval(()=>{const el=box.querySelector('.run .clock');if(!el){clearInterval(tick);return;}
     const nowLive=(Date.now()-r.run.s)/60000;el.textContent=clock(Date.now()-r.run.s);
@@ -247,6 +290,52 @@ function draw(){
       box.querySelector('.today .bar span').style.width=Math.min(100,dmNow/TARGET*100)+'%';}
     if(Math.floor(nowLive)!==Math.floor(live)&&nowLive>FORGOT&&live<=FORGOT)draw();},1000);
 }
+// one line on Track: today's minutes against the target
+function drawMini(s,r,live){
+  const t=todayIso(),dm=dayMins(all[t])+(r&&r.iso===t?live:0);
+  mini.innerHTML='<span class="k">💹 FCPO</span><span class="bar"><span></span></span><span class="v"></span><span class="go"></span>';
+  mini.querySelector('.bar span').style.width=Math.min(100,dm/TARGET*100)+'%';
+  const v=mini.querySelector('.v');v.textContent=(r?'● ':'')+fmt(dm)+' / '+fmt(TARGET)+(dm>=TARGET?' ✓':'');v.classList.toggle('hit',dm>=TARGET);
+  mini.querySelector('.go').textContent=(s.streak?'🔥'+s.streak+' · ':'')+'Open ›';
+  mini.setAttribute('aria-label','FCPO today '+fmt(dm)+' of '+fmt(TARGET)+'. Open the FCPO journal');
+}
+function drawHead(){
+  const dt=new Date(year,month0,sel),isT=selIso()===todayIso();
+  document.getElementById('fSub').textContent=(isT?'Today · ':'')+DOW[dt.getDay()]+' '+sel+' '+MONTHS[month0]+' '+year;
+  document.getElementById('fToday').disabled=isT;
+  document.getElementById('fNext').disabled=selIso()>=todayIso();
+}
+// every day with study time or a note, newest first
+function drawHist(){
+  const host=hist.querySelector('.fl');host.innerHTML='';
+  const list=Object.keys(all).filter(iso=>dayMins(all[iso])||rtText(all[iso].tlNote||'')).sort().reverse();
+  const n=list.filter(iso=>dayMins(all[iso])>=TARGET).length;
+  hist.querySelector('.h span').textContent=list.length?list.length+' day'+(list.length>1?'s':'')+' · '+n+' at '+fmt(TARGET)+'+':'';
+  if(!list.length){const e=document.createElement('div');e.className='fnone';e.textContent='No entries yet. Log a session and write what you learned.';host.appendChild(e);return;}
+  list.slice(0,60).forEach(iso=>{
+    const o=all[iso],m=dayMins(o),dt=fromIso(iso);
+    const b=document.createElement('button');b.type='button';b.className='card fday';
+    const top=document.createElement('div');top.className='top';
+    const d=document.createElement('span');d.className='d'+(iso===selIso()?' on':'');d.textContent=DOW[dt.getDay()]+' '+dt.getDate()+' '+MONTHS[dt.getMonth()].slice(0,3)+(dt.getFullYear()!==REAL.getFullYear()?' '+dt.getFullYear():'');
+    const mm=document.createElement('span');mm.className='m'+(m>=TARGET?'':' low');mm.textContent=m?fmt(m)+(m>=TARGET?' ✓':''):'no time logged';
+    top.append(d,mm);
+    const tps=[...new Set(itemsOf(o).map(x=>x.l).filter(Boolean))];
+    if(tps.length){const tp=document.createElement('span');tp.className='tp';tp.textContent=tps.join(' · ');top.appendChild(tp);}
+    b.appendChild(top);
+    const txt=rtText(String(o.tlNote||'').replace(/<\/(p|div|li|h\d)>|<br\s*\/?>/gi,'$& ')).replace(/\s+/g,' ');
+    if(txt){const nt=document.createElement('div');nt.className='nt';nt.textContent=txt.length>220?txt.slice(0,217)+'…':txt;b.appendChild(nt);}
+    b.onclick=()=>{goTo(dt);window.scrollTo(0,0);};
+    host.appendChild(b);});
+}
+function goTo(dt){
+  if(dt.getFullYear()===year&&dt.getMonth()===month0){sel=dt.getDate();render();return;}
+  const d=dt.getDate();
+  flush().then(()=>{year=dt.getFullYear();month0=dt.getMonth();return loadMonth();}).then(()=>{sel=Math.min(d,dim());render();});
+}
+document.getElementById('fPrev').onclick=()=>goTo(new Date(year,month0,sel-1));
+document.getElementById('fNext').onclick=()=>{if(!document.getElementById('fNext').disabled)goTo(new Date(year,month0,sel+1));};
+document.getElementById('fToday').onclick=()=>goTo(new Date(REAL.getFullYear(),REAL.getMonth(),REAL.getDate()));
+window.renderFcpo=()=>refresh();
 function startTimer(){
   const t=todayIso();
   editDay(t,d=>{if(!d.tl||typeof d.tl!=='object')d.tl={};d.tl.run=Object.assign({s:Date.now()},label?{l:label}:{});});
