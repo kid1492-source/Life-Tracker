@@ -161,6 +161,12 @@ css.textContent=`
 .wgb.cx{opacity:.5;text-decoration:line-through;}
 .wg .nowl{position:absolute;height:2px;background:#F07070;z-index:3;pointer-events:none;}
 .cwkh{display:flex;align-items:center;gap:8px;margin:0 2px 10px;}
+#calWeek .card.cwnote{margin:14px 0 0;padding:14px 14px 12px;}
+.cwnote .nh{display:flex;align-items:baseline;gap:8px;margin:0 2px 8px;}
+.cwnote .nh b{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#D9A15C;font-weight:800;}
+.cwnote .nh span{margin-left:auto;font-size:12px;color:var(--muted);}
+.cwnote .rt{margin-top:0;}
+.cwnote .rt-ed{background:rgba(0,0,0,.18);}
 .cwkh .t{font-family:'Fraunces',serif;font-size:19px;font-weight:600;color:#D9A15C;}
 .cwkh .nav{margin-left:auto;display:flex;gap:6px;}
 .cc .cwon{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:#6CCB73;}
@@ -191,6 +197,8 @@ view.innerHTML=`
 <div id="calWeek">
   <div class="cwkh"><span class="t" id="cwTitle"></span><span class="nav"><button type="button" class="cbtn" id="cwToday">This week</button><button type="button" class="cbtn" id="cwPrev" aria-label="Previous week">‹</button><button type="button" class="cbtn" id="cwNext" aria-label="Next week">›</button></span></div>
   <div class="wg" id="cwGrid"></div>
+  <section class="card cwnote"><div class="nh"><b>📝 Notes for this week</b><span id="cwNoteWk"></span></div>
+    <div id="cwNote" data-ph="What's on your mind this week: priorities, things to remember…" data-min="90"></div></section>
 </div>
 <div id="calMonth">
   <div class="card cmg"><div class="wd"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div class="cgrid" id="calGrid"></div></div>
@@ -453,6 +461,29 @@ function renderWeek(list){
       if(nm>=h0*60&&nm<=h1*60){const nl=document.createElement('div');nl.className='nowl';nl.style.left='0';nl.style.right='0';nl.style.top=((nm-h0*60)/60*PX)+'px';col.appendChild(nl);}}
     bd.appendChild(col);});
   g.appendChild(bd);
+  drawWeekNote(isos);
+}
+// ---------- week note: one per week (key = the Monday), kept with the app settings ----------
+// Stored as review.weekly['wn:YYYY-MM-DD'] of the special 0000-00 record, so it syncs and
+// merges note by note like the other settings, and a week that spans two months is one note.
+const WSKEY='tracker:0000-00';
+let wnKey='';
+const wnEd=richEditor($('cwNote'),v=>{if(wnKey)wnSet(wnKey,v);});
+async function wnAll(){try{const r=await window.storage.get(WSKEY);const p=r&&r.value?JSON.parse(r.value):null;return (p&&p.review&&p.review.weekly)||{};}catch(e){return {};}}
+async function wnSet(k,v){
+  let p={};try{const r=await window.storage.get(WSKEY);p=r&&r.value?JSON.parse(r.value):{};}catch(e){p={};}
+  if(!p||typeof p!=='object')p={};
+  if(!p.days)p.days={};
+  if(!p.review)p.review={weekly:{},monthly:''};
+  if(!p.review.weekly)p.review.weekly={};
+  p.review.weekly['wn:'+k]=v;
+  await window.storage.set(WSKEY,JSON.stringify(p));
+}
+function drawWeekNote(isos){
+  const k=isos[0];
+  if(k!==wnKey){wnKey=k;}
+  $('cwNoteWk').textContent=$('cwTitle').textContent;
+  wnAll().then(all=>{if(wnKey===k)wnEd.set(all['wn:'+k]||'');});
 }
 $('cwPrev').onclick=()=>goDay(-7);
 $('cwNext').onclick=()=>goDay(7);
