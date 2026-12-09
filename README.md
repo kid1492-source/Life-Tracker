@@ -50,6 +50,15 @@ The **Plan** tab (`calendar.js`) is for planning. It opens on today's day view; 
 - **Tasks** sit under the timeline in the day view (the header shows how many are left).
 - Events are stored one row per event in `tracker_plan_items` and sync like days: saved on the device first, only changed fields uploaded. Deleting an event marks it `deleted` so other devices drop it too.
 
+## Today's priorities (`priorities.js`)
+
+At the top of the Plan day view: urgent things that must be done that day (separate from MITs, which are for growth).
+
+- Add, tick, drag to reorder (⠿) and remove (✕). Each item can have a deadline: a date, and a time if wanted. The bracket turns yellow within an hour of the deadline (or on the day, for a date-only deadline) and red once it has passed.
+- **Move to tomorrow** (in the deadline picker) moves an item to the next day; a deadline set for that day moves with it.
+- Unfinished priorities move to today once, after a fresh download, tagged "from Tue". Ticked or removed ones stay where they are.
+- Stored in the day's row as `prio = {items:[{id, t, d, o, dd, dt}], carried}`: text, done, first day, deadline date, deadline time. Syncs like ticks; no database change.
+
 ## Tasks
 
 The **Task** section is in the Plan tab's day view, under the timeline. Each day has three lists: **MITs · Deep work**, **Quick wins** and **Pocket Task**. Tasks are stored in the day's row as `tasks`. When today is opened, unfinished tasks from earlier days are copied to the top of today once (marked ↪). A task deleted or ticked today is not brought back.
