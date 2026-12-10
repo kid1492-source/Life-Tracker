@@ -52,7 +52,7 @@ The **Plan** tab (`calendar.js`) is for planning. It opens on today's day view; 
 
 ## Today's priorities (`priorities.js`)
 
-At the top of the Plan day view: urgent things that must be done that day (separate from MITs, which are for growth).
+In the Plan day view, just above the MITs (under the Tasks heading): urgent things that must be done that day (separate from MITs, which are for growth).
 
 - Add, tick, drag to reorder (⠿) and remove (✕). Each item can have a deadline: a date, and a time if wanted. The bracket turns yellow within an hour of the deadline (or on the day, for a date-only deadline) and red once it has passed.
 - **Move to tomorrow** (in the deadline picker) moves an item to the next day; a deadline set for that day moves with it.
