@@ -1,4 +1,4 @@
-// Plan tab: "Today's priorities" — urgent things that must be done on a day (not the MITs,
+// Plan tab, day view, above the MITs: "Today's priorities" — urgent things that must be done on a day (not the MITs,
 // which are for growth). Each has an optional deadline (date, and time if wanted).
 // Stored in the day's row as prio = {items:[{id,t,d,o,dd,dt}], carried}, so it syncs like
 // ticks. t text, d done (0/1), o the day it was first added, dd deadline date, dt deadline time.
@@ -22,7 +22,7 @@ css.textContent=`
 .prow.on .pc{background:#43A047;border-color:#43A047;}
 .prow .pw{flex:1;min-width:0;}
 .prow .pline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
-.prow .pt{flex:1;min-width:120px;background:none;border:0;padding:0;color:var(--ink);font:600 15.5px 'Inter',sans-serif;outline:none;}
+.prow .pt{flex:1;min-width:120px;background:none;border:0;padding:0;color:var(--ink);font:600 15.5px/1.35 'Inter',sans-serif;outline:none;resize:none;overflow:hidden;display:block;}
 .prow .pt::placeholder{color:var(--muted);font-weight:500;}
 .prow.on .pt{text-decoration:line-through;color:var(--muted);}
 .prow .pfrom{font-size:11px;font-weight:800;color:#F07070;background:rgba(240,112,112,.14);border-radius:99px;padding:3px 8px;white-space:nowrap;}
@@ -88,15 +88,17 @@ function fromTag(it,view){
 // ---------- card ----------
 const card=document.createElement('section');card.className='prio';card.id='prioCard';
 let openPick='',focusId='',dragging=false;
+// Sits in the Tasks section, just above the MITs (between the "Tasks" heading and the lists).
 function place(){
-  const day=document.getElementById('calDay');if(!day)return false;
-  if(card.parentNode!==day){const after=day.querySelector('.cdsum');
-    if(after&&after.nextSibling)day.insertBefore(card,after.nextSibling);else day.insertBefore(card,day.firstChild);}
+  const sec=document.getElementById('taskSec'),grid=document.getElementById('taskGrid');
+  if(!sec||!grid)return false;
+  const box=grid.closest('.card')||grid;
+  if(card.parentNode!==sec||card.nextSibling!==box)sec.insertBefore(card,box);
   return true;
 }
 function draw(force){
   if(!place()||dragging)return;
-  if(!force&&card.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return; // don't redraw while typing
+  if(!force&&card.contains(document.activeElement)&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return; // don't redraw while typing
   const view=viewIso(),isToday=view===todayIso(),L=items().filter(x=>x&&x.id);
   card.innerHTML='';
   const ph=document.createElement('div');ph.className='ph';
@@ -111,8 +113,11 @@ function draw(force){
   L.forEach(it=>{card.appendChild(row(it,view));if(openPick===it.id)card.appendChild(picker(it,view));});
   const add=document.createElement('button');add.type='button';add.className='padd';add.textContent='+ Add priority';
   add.onclick=()=>addItem(null);card.appendChild(add);
+  card.querySelectorAll('.pt').forEach(fit);
   if(focusId){const el=card.querySelector('[data-id="'+focusId+'"] .pt');focusId='';if(el)el.focus();}
 }
+function fit(el){el.style.height='auto';el.style.height=el.scrollHeight+'px';}
+window.addEventListener('resize',()=>card.querySelectorAll('.pt').forEach(fit));
 function row(it,view){
   const r=document.createElement('div');r.className='prow'+(it.d?' on':'');r.dataset.id=it.id;
   const c=document.createElement('button');c.type='button';c.className='pc';c.textContent=it.d?'✓':'';
@@ -120,9 +125,10 @@ function row(it,view){
   c.onclick=()=>{const x=findItem(it.id);if(!x||!String(x.t||'').trim())return;x.d=x.d?0:1;scheduleSave();draw(true);};
   const w=document.createElement('div');w.className='pw';
   const line=document.createElement('div');line.className='pline';
-  const t=document.createElement('input');t.className='pt';t.value=it.t||'';t.placeholder='What must be done today?';t.maxLength=200;
+  // Long priorities wrap onto more lines (a one-line box would cut them off on a phone).
+  const t=document.createElement('textarea');t.className='pt';t.rows=1;t.value=it.t||'';t.placeholder='What must be done today?';t.maxLength=200;
   t.setAttribute('aria-label','Priority');
-  t.oninput=()=>{const x=findItem(it.id);if(x){x.t=t.value;scheduleSave();}};
+  t.oninput=()=>{fit(t);const x=findItem(it.id);if(x){x.t=t.value.replace(/\n/g,' ');scheduleSave();}};
   t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addItem(it.id);}};
   line.appendChild(t);
   w.appendChild(line);
