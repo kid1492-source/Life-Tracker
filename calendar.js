@@ -122,7 +122,14 @@ css.textContent=`
 .bygrp+.byrow{border-top:0;}
 .byck{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#062015;font-size:14px;font-weight:900;padding:0;}
 .byrow.done .byck{background:#43A047;border-color:#43A047;}
-.byt{flex:1;min-width:0;background:none;border:0;color:var(--ink);font-family:inherit;font-size:15px;font-weight:500;padding:4px 0;}
+.bymain{flex:1;min-width:0;display:flex;flex-direction:column;}
+.byt{width:100%;min-width:0;background:none;border:0;color:var(--ink);font-family:inherit;font-size:15px;font-weight:500;padding:3px 0 1px;}
+.byn{width:100%;min-width:0;background:none;border:0;color:#F2C14E;font-family:inherit;font-size:12.5px;font-weight:600;line-height:1.4;padding:1px 0 2px;resize:none;overflow:hidden;display:block;}
+body .byrow textarea.byn{background:none!important;border:0!important;box-shadow:none!important;border-radius:0;margin:0;}
+.byn::placeholder{color:var(--muted);opacity:.45;font-weight:500;}
+.byn:focus::placeholder{opacity:.8;}
+.byn:focus{outline:none;border-bottom:1px solid rgba(255,255,255,.25);}
+.byadd .bynotein{flex:1 1 100%;font-size:13.5px;padding:9px 12px;}
 .byt:focus{outline:none;border-bottom:1px solid rgba(255,255,255,.3);}
 .byrow.done .byt{text-decoration:line-through;color:var(--muted);}
 .byx{flex:none;background:none;border:0;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:4px 6px;opacity:.6;}
@@ -232,7 +239,8 @@ view.innerHTML=`
   <section class="card bybox">
     <div class="byadd"><input id="byText" type="text" maxlength="120" placeholder="Add something to buy…" autocomplete="off">
       <div class="bylbl" id="byLbl"><button type="button" data-i="1">❗ Important</button><button type="button" data-i="0">🕒 Later</button></div>
-      <button type="button" class="bygo" id="byGo">Add</button></div>
+      <button type="button" class="bygo" id="byGo">Add</button>
+      <input id="byNote" class="bynotein" type="text" maxlength="160" placeholder="Note (optional), e.g. wait for 1.1 sale" autocomplete="off"></div>
     <div id="byList"></div>
   </section>
   <div class="byundo" id="byUndo" role="status" aria-live="polite"></div>
@@ -523,7 +531,7 @@ function drawWeekNote(isos){
   wnAll().then(all=>{if(wnKey===k)wnEd.set(all['wn:'+k]||'');});
 }
 // ---------- Things to buy: a list kept with the app settings, one entry per item ----------
-// review.weekly['buy:<id>'] = JSON {t, imp (1 important / 0 later), at}. '' = bought or removed.
+// review.weekly['buy:<id>'] = JSON {t, n (note), imp (1 important / 0 later), at}. '' = bought or removed.
 // Ticking an item crosses it out and removes it, with a few seconds to undo.
 // One entry per item, so two devices adding or ticking different items never overwrite each other.
 const buyEl=view.querySelector('#calBuy');
@@ -544,10 +552,12 @@ $('byLbl').querySelectorAll('button').forEach(b=>b.onclick=()=>{byImp=+b.dataset
 async function byAdd(){
   const el=$('byText'),t=el.value.trim();if(!t){el.focus();return;}
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  el.value='';await bySave({k:'buy:'+id,t,imp:byImp,at:Date.now()});el.focus();
+  const ne=$('byNote'),n=ne.value.trim();
+  el.value='';ne.value='';await bySave({k:'buy:'+id,t,n,imp:byImp,at:Date.now()});el.focus();
 }
 $('byGo').onclick=byAdd;
 $('byText').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();byAdd();}});
+$('byNote').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();byAdd();}});
 function byUndo(o,msg){
   const u=$('byUndo');u.innerHTML='';
   const t=document.createElement('span');t.textContent=msg+o.t;
@@ -568,7 +578,14 @@ function byRow(o){
   const t=document.createElement('input');t.className='byt';t.value=o.t;t.maxLength=120;t.setAttribute('aria-label','Item');
   t.onchange=()=>{const v=t.value.trim();if(v&&v!==o.t)bySave(Object.assign({},o,{t:v}));else t.value=o.t;};
   t.onkeydown=e=>{if(e.key==='Enter')t.blur();};
-  r.append(ck,t);
+  // the note: why it's waiting (a sale date, a shop, a size)
+  const n=document.createElement('textarea');n.className='byn';n.rows=1;n.value=o.n||'';n.maxLength=160;n.placeholder='+ note';n.setAttribute('aria-label','Note for '+o.t);
+  const fit=()=>{n.style.height='auto';n.style.height=n.scrollHeight+'px';};
+  n.oninput=fit;requestAnimationFrame(fit);
+  n.onchange=()=>{const v=n.value.replace(/\s+/g,' ').trim();if(v!==(o.n||''))bySave(Object.assign({},o,{n:v}));};
+  n.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();n.blur();}};
+  const m=document.createElement('div');m.className='bymain';m.append(t,n);
+  r.append(ck,m);
   const tag=document.createElement('button');tag.type='button';tag.className='bytag '+(o.imp?'imp':'later');tag.textContent=o.imp?'❗ Important':'🕒 Later';
   tag.title='Tap to switch';tag.onclick=()=>bySave(Object.assign({},o,{imp:o.imp?0:1}));r.appendChild(tag);
   const x=document.createElement('button');x.type='button';x.className='byx';x.textContent='×';x.setAttribute('aria-label','Remove '+o.t);
