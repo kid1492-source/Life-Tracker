@@ -107,6 +107,32 @@ css.textContent=`
 .cseg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin:0 0 14px;}
 .cseg button{flex:1;border:0;background:none;color:var(--muted);font:700 13px 'Inter',sans-serif;padding:8px 0;border-radius:9px;cursor:pointer;}
 .cseg button.on{background:#3A3935;color:var(--ink);}
+/* Things to buy */
+#calBuy .card.bybox{padding:14px 14px 6px;margin:0 0 14px;}
+.byadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line);}
+.byadd input{flex:1 1 220px;min-width:0;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;color:var(--ink);font-family:inherit;font-size:15px;padding:11px 12px;}
+.byadd input:focus{outline:none;border-color:rgba(255,255,255,.35);}
+.bylbl{display:flex;gap:6px;}
+.bylbl button,.bytag{font-family:inherit;font-size:12.5px;font-weight:700;border-radius:99px;padding:7px 11px;border:1px solid var(--line);background:none;color:var(--muted);cursor:pointer;white-space:nowrap;}
+.bylbl button.on[data-i="1"],.bytag.imp{background:rgba(226,88,88,.16);border-color:rgba(226,88,88,.55);color:#F08A8A;}
+.bylbl button.on[data-i="0"],.bytag.later{background:rgba(125,203,125,.10);border-color:rgba(125,203,125,.40);color:#8FD18F;}
+.bygo{margin-left:auto;background:var(--pine);color:#062015;border:0;border-radius:12px;font-family:inherit;font-weight:800;font-size:14px;padding:10px 18px;cursor:pointer;}
+.bygrp{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--muted);margin:14px 2px 2px;}
+.byrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.06);}
+.bygrp+.byrow{border-top:0;}
+.byck{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#062015;font-size:14px;font-weight:900;padding:0;}
+.byrow.done .byck{background:#43A047;border-color:#43A047;}
+.byt{flex:1;min-width:0;background:none;border:0;color:var(--ink);font-family:inherit;font-size:15px;font-weight:500;padding:4px 0;}
+.byt:focus{outline:none;border-bottom:1px solid rgba(255,255,255,.3);}
+.byrow.done .byt{text-decoration:line-through;color:var(--muted);}
+.byx{flex:none;background:none;border:0;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:4px 6px;opacity:.6;}
+.byx:hover{opacity:1;}
+.byempty{color:var(--muted);font-size:14px;padding:14px 2px 10px;}
+.bybh{display:flex;align-items:center;gap:10px;margin:0 2px 6px;}
+.bybh button{background:none;border:0;color:var(--muted);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:6px 0;}
+.bybh .clr{margin-left:auto;text-decoration:underline;font-weight:600;}
+#byBought .card{padding:4px 14px;margin:0;}
+.bywhen{flex:none;font-size:11.5px;color:var(--muted);}
 /* time grid (Day) */
 .tg{position:relative;margin:0 0 18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 8px 6px 0;}
 .tg .hrs{position:relative;}
@@ -193,12 +219,21 @@ document.head.appendChild(css);
 const view=document.createElement('div');
 view.id='calview';
 view.innerHTML=`
-<div class="cseg" id="calSeg"><button type="button" data-m="month">Month</button><button type="button" data-m="week">Week</button><button type="button" data-m="day">Day</button></div>
+<div class="cseg" id="calSeg"><button type="button" data-m="month">Month</button><button type="button" data-m="week">Week</button><button type="button" data-m="day">Day</button><button type="button" data-m="buy">🛒 To buy</button></div>
 <div id="calWeek">
   <div class="cwkh"><span class="t" id="cwTitle"></span><span class="nav"><button type="button" class="cbtn" id="cwToday">This week</button><button type="button" class="cbtn" id="cwPrev" aria-label="Previous week">‹</button><button type="button" class="cbtn" id="cwNext" aria-label="Next week">›</button></span></div>
   <div class="wg" id="cwGrid"></div>
   <section class="card cwnote"><div class="nh"><b>📝 Notes for this week</b><span id="cwNoteWk"></span></div>
     <div id="cwNote" data-ph="What's on your mind this week: priorities, things to remember…" data-min="90"></div></section>
+</div>
+<div id="calBuy">
+  <section class="card bybox">
+    <div class="byadd"><input id="byText" type="text" maxlength="120" placeholder="Add something to buy…" autocomplete="off">
+      <div class="bylbl" id="byLbl"><button type="button" data-i="1">❗ Important</button><button type="button" data-i="0">🕒 Later</button></div>
+      <button type="button" class="bygo" id="byGo">Add</button></div>
+    <div id="byList"></div>
+  </section>
+  <div id="byBought"></div>
 </div>
 <div id="calMonth">
   <div class="card cmg"><div class="wd"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div class="cgrid" id="calGrid"></div></div>
@@ -485,6 +520,69 @@ function drawWeekNote(isos){
   $('cwNoteWk').textContent=$('cwTitle').textContent;
   wnAll().then(all=>{if(wnKey===k)wnEd.set(all['wn:'+k]||'');});
 }
+// ---------- Things to buy: a list kept with the app settings, one entry per item ----------
+// review.weekly['buy:<id>'] = JSON {t, imp (1 important / 0 later), done, at, got}. '' = deleted.
+// One entry per item, so two devices adding or ticking different items never overwrite each other.
+const buyEl=view.querySelector('#calBuy');
+let byImp=0,byOpen=true;
+const byItems=all=>Object.keys(all).filter(k=>k.startsWith('buy:')&&all[k]).map(k=>{try{const o=JSON.parse(all[k]);o.k=k;return o;}catch(e){return null;}}).filter(o=>o&&String(o.t||'').trim());
+async function bySave(o){const k=o.k;const v=Object.assign({},o);delete v.k;await wnSet2(k,JSON.stringify(v));renderBuy();}
+async function wnSet2(k,v){
+  let p={};try{const r=await window.storage.get(WSKEY);p=r&&r.value?JSON.parse(r.value):{};}catch(e){p={};}
+  if(!p||typeof p!=='object')p={};
+  if(!p.days)p.days={};
+  if(!p.review)p.review={weekly:{},monthly:''};
+  if(!p.review.weekly)p.review.weekly={};
+  p.review.weekly[k]=v;
+  await window.storage.set(WSKEY,JSON.stringify(p));
+}
+function paintLbl(){$('byLbl').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.i===byImp));}
+$('byLbl').querySelectorAll('button').forEach(b=>b.onclick=()=>{byImp=+b.dataset.i;paintLbl();$('byText').focus();});
+async function byAdd(){
+  const el=$('byText'),t=el.value.trim();if(!t){el.focus();return;}
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  el.value='';await bySave({k:'buy:'+id,t,imp:byImp,done:0,at:Date.now()});el.focus();
+}
+$('byGo').onclick=byAdd;
+$('byText').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();byAdd();}});
+function byRow(o){
+  const r=document.createElement('div');r.className='byrow'+(o.done?' done':'');
+  const ck=document.createElement('button');ck.type='button';ck.className='byck';ck.textContent=o.done?'✓':'';
+  ck.setAttribute('aria-label',(o.done?'Not bought: ':'Bought: ')+o.t);
+  ck.onclick=()=>bySave(Object.assign({},o,{done:o.done?0:1,got:o.done?0:Date.now()}));
+  const t=document.createElement('input');t.className='byt';t.value=o.t;t.maxLength=120;t.setAttribute('aria-label','Item');
+  t.onchange=()=>{const v=t.value.trim();if(v&&v!==o.t)bySave(Object.assign({},o,{t:v}));else t.value=o.t;};
+  t.onkeydown=e=>{if(e.key==='Enter')t.blur();};
+  r.append(ck,t);
+  if(o.done){const w=document.createElement('span');w.className='bywhen';const d=new Date(o.got||o.at);w.textContent=d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3);r.appendChild(w);}
+  else{const tag=document.createElement('button');tag.type='button';tag.className='bytag '+(o.imp?'imp':'later');tag.textContent=o.imp?'❗ Important':'🕒 Later';
+    tag.title='Tap to switch';tag.onclick=()=>bySave(Object.assign({},o,{imp:o.imp?0:1}));r.appendChild(tag);}
+  const x=document.createElement('button');x.type='button';x.className='byx';x.textContent='×';x.setAttribute('aria-label','Remove '+o.t);
+  x.onclick=()=>{if(confirm('Remove "'+o.t+'" from the list?'))wnSet2(o.k,'').then(renderBuy);};
+  r.appendChild(x);return r;
+}
+function renderBuy(){
+  paintLbl();
+  wnAll().then(all=>{
+    const list=byItems(all),open=list.filter(o=>!o.done),got=list.filter(o=>o.done).sort((a,b)=>(b.got||0)-(a.got||0));
+    const host=$('byList');host.innerHTML='';
+    if(!open.length){const e=document.createElement('div');e.className='byempty';e.textContent=got.length?'All bought. Nice.':'Nothing to buy yet. Add the first thing above.';host.appendChild(e);}
+    [[1,'Important'],[0,'Later is fine']].forEach(([imp,name])=>{
+      const g=open.filter(o=>(o.imp?1:0)===imp).sort((a,b)=>a.at-b.at);if(!g.length)return;
+      const h=document.createElement('div');h.className='bygrp';h.textContent=name+' · '+g.length;host.appendChild(h);
+      g.forEach(o=>host.appendChild(byRow(o)));});
+    const bh=$('byBought');bh.innerHTML='';
+    if(got.length){
+      const head=document.createElement('div');head.className='bybh';
+      const tg=document.createElement('button');tg.type='button';tg.textContent=(byOpen?'▾ ':'▸ ')+'Bought · '+got.length;tg.onclick=()=>{byOpen=!byOpen;renderBuy();};
+      head.appendChild(tg);
+      if(byOpen){const c=document.createElement('button');c.type='button';c.className='clr';c.textContent='Clear bought';
+        c.onclick=async()=>{if(!confirm('Clear '+got.length+' bought item'+(got.length>1?'s':'')+' from the list?'))return;for(const o of got)await wnSet2(o.k,'');renderBuy();};head.appendChild(c);}
+      bh.appendChild(head);
+      if(byOpen){const card=document.createElement('section');card.className='card';got.forEach(o=>card.appendChild(byRow(o)));bh.appendChild(card);}
+    }
+  });
+}
 $('cwPrev').onclick=()=>goDay(-7);
 $('cwNext').onclick=()=>goDay(7);
 $('cwToday').onclick=()=>showDay(REAL.getFullYear(),REAL.getMonth(),REAL.getDate()).then(()=>render());
@@ -548,7 +646,10 @@ function renderCalendar(){
   monthEl.style.display=mode==='month'?'':'none';
   dayEl.style.display=mode==='day'?'':'none';
   weekEl.style.display=mode==='week'?'':'none';
+  buyEl.style.display=mode==='buy'?'':'none';
+  fab.style.display=mode==='buy'?'none':'';
   view.querySelectorAll('#calSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+  if(mode==='buy'){renderBuy();return;}
   const list=items();
   if(mode==='week'){renderWeek(list);return;}
   if(mode==='month')renderMonth(list);
