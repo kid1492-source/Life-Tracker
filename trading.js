@@ -28,6 +28,37 @@ css.textContent=`
 .fnav button[disabled]{opacity:.35;cursor:default;}
 @media (min-width:900px){#tlBox{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;}#tlBox .tl,#tlBox .tlnote{margin:0;}#tlBox .tlnote [data-min]{min-height:260px;}}
 .fhist{margin-top:26px;}
+/* To study */
+.fstudy{margin-top:22px;}
+.fstudy .h{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 10px;}
+.fstudy .h b{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#D9A15C;}
+.fstudy .h span{font-size:12.5px;color:var(--muted);}
+#fcpo .card.stbox{padding:14px 14px 6px;margin:0;}
+.stadd{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line);}
+.stadd input{flex:1 1 220px;min-width:0;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;color:var(--ink);font-family:inherit;font-size:15px;padding:11px 12px;}
+.stadd input.stn{flex:1 1 100%;font-size:13.5px;padding:9px 12px;}
+.stadd input:focus{outline:none;border-color:rgba(255,255,255,.35);}
+.stadd .go{background:#D9A15C;color:#2a1d0c;border:0;border-radius:12px;font-family:inherit;font-weight:800;font-size:14px;padding:10px 18px;cursor:pointer;}
+.strow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.06);}
+.strow:first-child{border-top:0;}
+.stck{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#2a1d0c;font-size:14px;font-weight:900;padding:0;}
+.strow.done .stck{background:#D9A15C;border-color:#D9A15C;}
+.stmain{flex:1;min-width:0;display:flex;flex-direction:column;}
+body .strow textarea.stt{width:100%;min-width:0;background:none!important;border:0!important;box-shadow:none!important;border-radius:0;margin:0;color:var(--ink);font-family:inherit;font-size:15px;font-weight:500;line-height:1.35;padding:3px 0 1px;resize:none;overflow:hidden;display:block;}
+body .strow textarea.stnote{width:100%;min-width:0;background:none!important;border:0!important;box-shadow:none!important;border-radius:0;margin:0;color:#F2C14E;font-family:inherit;font-size:12.5px;font-weight:600;line-height:1.4;padding:1px 0 2px;resize:none;overflow:hidden;display:block;}
+.stnote::placeholder{color:var(--muted);opacity:.45;font-weight:500;}
+.stt:focus,.strow textarea.stnote:focus{outline:none;}
+.strow.done .stt{text-decoration:line-through;color:var(--muted);}
+.stwhen{flex:none;font-size:11.5px;color:var(--muted);}
+.stx{flex:none;background:none;border:0;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:4px 6px;opacity:.6;}
+.stempty{color:var(--muted);font-size:14px;padding:14px 2px 10px;}
+.stdone{margin-top:10px;}
+.stdone>button{background:none;border:0;color:var(--muted);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:6px 2px;}
+#fcpo .stdone .card{padding:4px 14px;margin:4px 0 0;}
+.stundo{display:none;align-items:center;gap:12px;margin:10px 2px 0;padding:11px 14px;border-radius:12px;background:rgba(217,161,92,.14);border:1px solid rgba(217,161,92,.45);font-size:14px;}
+.stundo.on{display:flex;}
+.stundo span{flex:1;min-width:0;}
+.stundo button{flex:none;background:none;border:0;color:var(--ink);font-family:inherit;font-weight:800;font-size:14px;text-decoration:underline;cursor:pointer;}
 .fhist .h{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 10px;}
 .fhist .h b{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#D9A15C;}
 .fhist .h span{font-size:12.5px;color:var(--muted);}
@@ -183,6 +214,15 @@ tab.innerHTML=`<div class="fhead"><div><div class="t">FCPO journal</div><div cla
   <div class="fnav"><button type="button" id="fPrev" aria-label="Previous day">‹</button><button type="button" id="fToday">Today</button><button type="button" id="fNext" aria-label="Next day">›</button></div></div>`;
 document.querySelector('.wrap').insertBefore(tab,document.getElementById('tip'));
 const box=document.createElement('div');box.id='tlBox';tab.appendChild(box);
+const study=document.createElement('div');study.className='fstudy';
+study.innerHTML=`<div class="h"><b>📚 To study</b><span id="stCount"></span></div>
+  <section class="card stbox"><div class="stadd"><input id="stText" type="text" maxlength="140" placeholder="Topic, e.g. volume at support" autocomplete="off">
+    <button type="button" class="go" id="stGo">Add</button>
+    <input id="stNote" class="stn" type="text" maxlength="200" placeholder="Note (optional), e.g. video link, book chapter" autocomplete="off"></div>
+    <div id="stList"></div></section>
+  <div class="stundo" id="stUndo" role="status" aria-live="polite"></div>
+  <div class="stdone" id="stDone"></div>`;
+tab.appendChild(study);
 const hist=document.createElement('div');hist.className='fhist';hist.innerHTML='<div class="h"><b>Journal</b><span></span></div><div class="fl"></div>';
 tab.appendChild(hist);
 const mini=document.createElement('button');mini.type='button';mini.className='trackOnly tlmini';mini.id='tlMini';
@@ -335,7 +375,71 @@ function goTo(dt){
 document.getElementById('fPrev').onclick=()=>goTo(new Date(year,month0,sel-1));
 document.getElementById('fNext').onclick=()=>{if(!document.getElementById('fNext').disabled)goTo(new Date(year,month0,sel+1));};
 document.getElementById('fToday').onclick=()=>goTo(new Date(REAL.getFullYear(),REAL.getMonth(),REAL.getDate()));
-window.renderFcpo=()=>refresh();
+// ---------- To study: topics planned for FCPO study ----------
+// Kept with the app settings (special 0000-00 record), one entry per topic so devices merge cleanly:
+// review.weekly['study:<id>'] = JSON {t, n (note), at, done, got}. '' = removed.
+// Ticking a topic moves it to "Studied" with the date, kept as a record of what was covered.
+const SSKEY='tracker:0000-00';
+let stOpen=false,stUndoT=null;
+async function stAll(){try{const r=await window.storage.get(SSKEY);const p=r&&r.value?JSON.parse(r.value):null;return (p&&p.review&&p.review.weekly)||{};}catch(e){return {};}}
+async function stSet(k,v){
+  let p={};try{const r=await window.storage.get(SSKEY);p=r&&r.value?JSON.parse(r.value):{};}catch(e){p={};}
+  if(!p||typeof p!=='object')p={};
+  if(!p.days)p.days={};
+  if(!p.review)p.review={weekly:{},monthly:''};
+  if(!p.review.weekly)p.review.weekly={};
+  p.review.weekly[k]=v;
+  await window.storage.set(SSKEY,JSON.stringify(p));
+}
+async function stSave(o){const v=Object.assign({},o);delete v.k;await stSet(o.k,JSON.stringify(v));drawStudy();}
+async function stAdd(){
+  const te=document.getElementById('stText'),ne=document.getElementById('stNote'),t=te.value.trim();if(!t){te.focus();return;}
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  te.value='';const n=ne.value.trim();ne.value='';
+  await stSave({k:'study:'+id,t,n,at:Date.now(),done:0});te.focus();
+}
+document.getElementById('stGo').onclick=stAdd;
+['stText','stNote'].forEach(id=>document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();stAdd();}}));
+function stUndo(o,msg){
+  const u=document.getElementById('stUndo');u.innerHTML='';
+  const t=document.createElement('span');t.textContent=msg+o.t;
+  const b=document.createElement('button');b.type='button';b.textContent='Undo';
+  b.onclick=()=>{clearTimeout(stUndoT);u.classList.remove('on');stSave(o);};
+  u.append(t,b);u.classList.add('on');clearTimeout(stUndoT);stUndoT=setTimeout(()=>u.classList.remove('on'),6000);
+}
+function stRow(o){
+  const r=document.createElement('div');r.className='strow'+(o.done?' done':'');
+  const ck=document.createElement('button');ck.type='button';ck.className='stck';ck.textContent=o.done?'✓':'';
+  ck.setAttribute('aria-label',(o.done?'Not studied yet: ':'Studied: ')+o.t);
+  ck.onclick=()=>{if(o.done)stSave(Object.assign({},o,{done:0,got:0}));else{stSave(Object.assign({},o,{done:1,got:Date.now()}));stUndo(o,'✓ Studied: ');}};
+  const t=document.createElement('textarea');t.className='stt';t.rows=1;t.value=o.t;t.maxLength=140;t.setAttribute('aria-label','Topic');
+  t.onchange=()=>{const v=t.value.replace(/\s+/g,' ').trim();if(v&&v!==o.t)stSave(Object.assign({},o,{t:v}));else t.value=o.t;};
+  t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();t.blur();}};
+  const n=document.createElement('textarea');n.className='stnote';n.rows=1;n.value=o.n||'';n.maxLength=200;n.placeholder='+ note';n.setAttribute('aria-label','Note for '+o.t);
+  const fit=()=>[t,n].forEach(x=>{x.style.height='auto';x.style.height=x.scrollHeight+'px';});t.oninput=fit;n.oninput=fit;requestAnimationFrame(fit);
+  n.onchange=()=>{const v=n.value.replace(/\s+/g,' ').trim();if(v!==(o.n||''))stSave(Object.assign({},o,{n:v}));};
+  n.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();n.blur();}};
+  const m=document.createElement('div');m.className='stmain';m.append(t);if(!o.done||o.n)m.appendChild(n);r.append(ck,m);
+  if(o.done){const w=document.createElement('span');w.className='stwhen';const d=new Date(o.got||o.at);w.textContent=d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3);r.appendChild(w);}
+  const x=document.createElement('button');x.type='button';x.className='stx';x.textContent='×';x.setAttribute('aria-label','Remove '+o.t);
+  x.onclick=()=>stSet(o.k,'').then(()=>{drawStudy();stUndo(o,'Removed: ');});
+  r.appendChild(x);return r;
+}
+function drawStudy(){
+  stAll().then(all=>{
+    const list=Object.keys(all).filter(k=>k.startsWith('study:')&&all[k]).map(k=>{try{const o=JSON.parse(all[k]);o.k=k;return o;}catch(e){return null;}}).filter(o=>o&&String(o.t||'').trim());
+    const open=list.filter(o=>!o.done).sort((a,b)=>a.at-b.at),done=list.filter(o=>o.done).sort((a,b)=>(b.got||0)-(a.got||0));
+    document.getElementById('stCount').textContent=open.length?open.length+' to go':'';
+    const host=document.getElementById('stList');host.innerHTML='';
+    if(!open.length){const e=document.createElement('div');e.className='stempty';e.textContent=done.length?'All planned topics studied. Add the next one.':'Write the topics you plan to study.';host.appendChild(e);}
+    open.forEach(o=>host.appendChild(stRow(o)));
+    const dh=document.getElementById('stDone');dh.innerHTML='';
+    if(done.length){const b=document.createElement('button');b.type='button';b.textContent=(stOpen?'▾ ':'▸ ')+'Studied · '+done.length;
+      b.onclick=()=>{stOpen=!stOpen;drawStudy();};dh.appendChild(b);
+      if(stOpen){const c=document.createElement('section');c.className='card';done.forEach(o=>c.appendChild(stRow(o)));dh.appendChild(c);}}
+  });
+}
+window.renderFcpo=()=>{refresh();drawStudy();};
 function startTimer(){
   const t=todayIso();
   editDay(t,d=>{if(!d.tl||typeof d.tl!=='object')d.tl={};d.tl.run=Object.assign({s:Date.now()},label?{l:label}:{});});
@@ -355,7 +459,8 @@ async function refresh(){
   try{do{again=false;await loadAll();draw();}while(again);}finally{drawing=false;}
 }
 const baseRender=render;
-render=function(){baseRender();if(!document.body.classList.contains('dashmode')&&!document.body.classList.contains('calmode'))refresh();};
+render=function(){baseRender();if(!document.body.classList.contains('dashmode')&&!document.body.classList.contains('calmode'))refresh();
+  if(document.body.classList.contains('fcpomode')&&!study.contains(document.activeElement))drawStudy();};
 document.getElementById('tabTrack').addEventListener('click',()=>refresh());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 refresh();
