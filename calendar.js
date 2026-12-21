@@ -128,11 +128,13 @@ css.textContent=`
 .byx{flex:none;background:none;border:0;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:4px 6px;opacity:.6;}
 .byx:hover{opacity:1;}
 .byempty{color:var(--muted);font-size:14px;padding:14px 2px 10px;}
-.bybh{display:flex;align-items:center;gap:10px;margin:0 2px 6px;}
-.bybh button{background:none;border:0;color:var(--muted);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:6px 0;}
-.bybh .clr{margin-left:auto;text-decoration:underline;font-weight:600;}
-#byBought .card{padding:4px 14px;margin:0;}
-.bywhen{flex:none;font-size:11.5px;color:var(--muted);}
+.byrow.going .byck{background:#43A047;border-color:#43A047;}
+.byrow.going .byt{text-decoration:line-through;color:var(--muted);}
+.byrow.going{opacity:0;transition:opacity .35s .25s;}
+.byundo{display:none;align-items:center;gap:12px;margin:0 2px;padding:11px 14px;border-radius:12px;background:rgba(67,160,71,.16);border:1px solid rgba(67,160,71,.45);font-size:14px;}
+.byundo.on{display:flex;}
+.byundo span{flex:1;min-width:0;overflow-wrap:anywhere;}
+.byundo button{flex:none;background:none;border:0;color:var(--ink);font-family:inherit;font-weight:800;font-size:14px;text-decoration:underline;cursor:pointer;padding:2px 0;}
 /* time grid (Day) */
 .tg{position:relative;margin:0 0 18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 8px 6px 0;}
 .tg .hrs{position:relative;}
@@ -233,7 +235,7 @@ view.innerHTML=`
       <button type="button" class="bygo" id="byGo">Add</button></div>
     <div id="byList"></div>
   </section>
-  <div id="byBought"></div>
+  <div class="byundo" id="byUndo" role="status" aria-live="polite"></div>
 </div>
 <div id="calMonth">
   <div class="card cmg"><div class="wd"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div class="cgrid" id="calGrid"></div></div>
@@ -521,11 +523,12 @@ function drawWeekNote(isos){
   wnAll().then(all=>{if(wnKey===k)wnEd.set(all['wn:'+k]||'');});
 }
 // ---------- Things to buy: a list kept with the app settings, one entry per item ----------
-// review.weekly['buy:<id>'] = JSON {t, imp (1 important / 0 later), done, at, got}. '' = deleted.
+// review.weekly['buy:<id>'] = JSON {t, imp (1 important / 0 later), at}. '' = bought or removed.
+// Ticking an item crosses it out and removes it, with a few seconds to undo.
 // One entry per item, so two devices adding or ticking different items never overwrite each other.
 const buyEl=view.querySelector('#calBuy');
-let byImp=0,byOpen=true;
-const byItems=all=>Object.keys(all).filter(k=>k.startsWith('buy:')&&all[k]).map(k=>{try{const o=JSON.parse(all[k]);o.k=k;return o;}catch(e){return null;}}).filter(o=>o&&String(o.t||'').trim());
+let byImp=0,byUndoT=null;
+const byItems=all=>Object.keys(all).filter(k=>k.startsWith('buy:')&&all[k]).map(k=>{try{const o=JSON.parse(all[k]);o.k=k;return o;}catch(e){return null;}}).filter(o=>o&&!o.done&&String(o.t||'').trim());
 async function bySave(o){const k=o.k;const v=Object.assign({},o);delete v.k;await wnSet2(k,JSON.stringify(v));renderBuy();}
 async function wnSet2(k,v){
   let p={};try{const r=await window.storage.get(WSKEY);p=r&&r.value?JSON.parse(r.value):{};}catch(e){p={};}
@@ -541,46 +544,47 @@ $('byLbl').querySelectorAll('button').forEach(b=>b.onclick=()=>{byImp=+b.dataset
 async function byAdd(){
   const el=$('byText'),t=el.value.trim();if(!t){el.focus();return;}
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  el.value='';await bySave({k:'buy:'+id,t,imp:byImp,done:0,at:Date.now()});el.focus();
+  el.value='';await bySave({k:'buy:'+id,t,imp:byImp,at:Date.now()});el.focus();
 }
 $('byGo').onclick=byAdd;
 $('byText').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();byAdd();}});
+function byUndo(o,msg){
+  const u=$('byUndo');u.innerHTML='';
+  const t=document.createElement('span');t.textContent=msg+o.t;
+  const b=document.createElement('button');b.type='button';b.textContent='Undo';
+  b.onclick=()=>{clearTimeout(byUndoT);u.classList.remove('on');bySave(o);};
+  u.append(t,b);u.classList.add('on');
+  clearTimeout(byUndoT);byUndoT=setTimeout(()=>u.classList.remove('on'),6000);
+}
+function byGone(o,r,msg){
+  if(r)r.classList.add('going');
+  setTimeout(()=>{wnSet2(o.k,'').then(()=>{renderBuy();byUndo(o,msg);});},r?600:0);
+}
 function byRow(o){
-  const r=document.createElement('div');r.className='byrow'+(o.done?' done':'');
-  const ck=document.createElement('button');ck.type='button';ck.className='byck';ck.textContent=o.done?'✓':'';
-  ck.setAttribute('aria-label',(o.done?'Not bought: ':'Bought: ')+o.t);
-  ck.onclick=()=>bySave(Object.assign({},o,{done:o.done?0:1,got:o.done?0:Date.now()}));
+  const r=document.createElement('div');r.className='byrow';
+  const ck=document.createElement('button');ck.type='button';ck.className='byck';
+  ck.setAttribute('aria-label','Bought: '+o.t);
+  ck.onclick=()=>{if(r.classList.contains('going'))return;ck.textContent='✓';byGone(o,r,'✓ Bought: ');};
   const t=document.createElement('input');t.className='byt';t.value=o.t;t.maxLength=120;t.setAttribute('aria-label','Item');
   t.onchange=()=>{const v=t.value.trim();if(v&&v!==o.t)bySave(Object.assign({},o,{t:v}));else t.value=o.t;};
   t.onkeydown=e=>{if(e.key==='Enter')t.blur();};
   r.append(ck,t);
-  if(o.done){const w=document.createElement('span');w.className='bywhen';const d=new Date(o.got||o.at);w.textContent=d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3);r.appendChild(w);}
-  else{const tag=document.createElement('button');tag.type='button';tag.className='bytag '+(o.imp?'imp':'later');tag.textContent=o.imp?'❗ Important':'🕒 Later';
-    tag.title='Tap to switch';tag.onclick=()=>bySave(Object.assign({},o,{imp:o.imp?0:1}));r.appendChild(tag);}
+  const tag=document.createElement('button');tag.type='button';tag.className='bytag '+(o.imp?'imp':'later');tag.textContent=o.imp?'❗ Important':'🕒 Later';
+  tag.title='Tap to switch';tag.onclick=()=>bySave(Object.assign({},o,{imp:o.imp?0:1}));r.appendChild(tag);
   const x=document.createElement('button');x.type='button';x.className='byx';x.textContent='×';x.setAttribute('aria-label','Remove '+o.t);
-  x.onclick=()=>{if(confirm('Remove "'+o.t+'" from the list?'))wnSet2(o.k,'').then(renderBuy);};
+  x.onclick=()=>byGone(o,null,'Removed: ');
   r.appendChild(x);return r;
 }
 function renderBuy(){
   paintLbl();
   wnAll().then(all=>{
-    const list=byItems(all),open=list.filter(o=>!o.done),got=list.filter(o=>o.done).sort((a,b)=>(b.got||0)-(a.got||0));
+    const open=byItems(all);
     const host=$('byList');host.innerHTML='';
-    if(!open.length){const e=document.createElement('div');e.className='byempty';e.textContent=got.length?'All bought. Nice.':'Nothing to buy yet. Add the first thing above.';host.appendChild(e);}
+    if(!open.length){const e=document.createElement('div');e.className='byempty';e.textContent='Nothing to buy. Add something above.';host.appendChild(e);}
     [[1,'Important'],[0,'Later is fine']].forEach(([imp,name])=>{
       const g=open.filter(o=>(o.imp?1:0)===imp).sort((a,b)=>a.at-b.at);if(!g.length)return;
       const h=document.createElement('div');h.className='bygrp';h.textContent=name+' · '+g.length;host.appendChild(h);
       g.forEach(o=>host.appendChild(byRow(o)));});
-    const bh=$('byBought');bh.innerHTML='';
-    if(got.length){
-      const head=document.createElement('div');head.className='bybh';
-      const tg=document.createElement('button');tg.type='button';tg.textContent=(byOpen?'▾ ':'▸ ')+'Bought · '+got.length;tg.onclick=()=>{byOpen=!byOpen;renderBuy();};
-      head.appendChild(tg);
-      if(byOpen){const c=document.createElement('button');c.type='button';c.className='clr';c.textContent='Clear bought';
-        c.onclick=async()=>{if(!confirm('Clear '+got.length+' bought item'+(got.length>1?'s':'')+' from the list?'))return;for(const o of got)await wnSet2(o.k,'');renderBuy();};head.appendChild(c);}
-      bh.appendChild(head);
-      if(byOpen){const card=document.createElement('section');card.className='card';got.forEach(o=>card.appendChild(byRow(o)));bh.appendChild(card);}
-    }
   });
 }
 $('cwPrev').onclick=()=>goDay(-7);
